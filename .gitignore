@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+*.tgz
+
+# Worktrees and scratch data
+/.worktrees/
+/.data/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs and OS noise
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+fixture/.nuxt/
+fixture/.output/
+test-results/
+playwright-report/

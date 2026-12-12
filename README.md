@@ -1,0 +1,102 @@
+# `@geolith/styles` — geolith's base map styles
+
+One place for the styles geolith's maps draw: a light and a dark base, the 50
+label languages the tiles carry, the Survey of India rule, and the tile source
+a map reads. A style here is **data** — a MapLibre style document (JSON) plus a
+small theme object — so it can be served from a file, edited by a studio, or
+built in a page from options.
+
+```bash
+pnpm add @geolith/styles
+```
+
+```ts
+import { light, bindStyle } from '@geolith/styles';
+import { Map } from 'maplibre-gl';
+
+const { style, transformRequest } = bindStyle(light, {
+  tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
+  key: import.meta.env.VITE_GEOLITH_KEY, // gc_pk_… in a browser
+});
+
+new Map({ container: 'map', style, transformRequest });
+```
+
+The style names geolith's own fonts and sprites
+(`https://geolith.app/basemap/…`). To serve them yourself, pass `assets` — the
+origin that holds `/basemap/fonts` and `/basemap/sprites`.
+
+## The two house styles
+
+| Export  | What it is                                                          |
+| ------- | ------------------------------------------------------------------- |
+| `light` | The Protomaps light ground, English ocean names, water names from z4 |
+| `dark`  | The same over the dark ground                                        |
+
+Each is a complete `StyleSpecification` with a placeholder key. The same
+documents ship as JSON at `@geolith/styles/light.json` and
+`@geolith/styles/dark.json`.
+
+## Build one with options
+
+```ts
+import { buildStyle } from '@geolith/styles';
+
+const style = buildStyle({
+  base: 'dark',            // 'light' | 'dark'
+  lang: 'ta',              // one of the 50 codes, or 'en'
+  labels: 'english',       // 'tile' reads the tile's names
+  points,                  // the country and ocean label points 'english' draws
+  oceans: 'tile',          // 'english' renames the five the data has in Slovak
+  lakes: 'tile',           // 'regional' waits for zoom 4
+  source: { tilejson: '…', key },
+  assets: 'https://your.site',
+  theme: { countryInk: '#333333' },
+});
+```
+
+Every option is data. `buildLayers(options)` returns just the layers, for a
+caller that owns the rest of the document.
+
+## The tile source, and the key
+
+A map reads a **TileJSON URL**: MapLibre takes the tile template, the zooms,
+the bounds and the credit from it. A host that proxies tiles itself can name
+the template instead (`tiles: ['https://…/{z}/{x}/{y}.mvt']`).
+
+The credential follows the API's rule:
+
+- a **publishable** key (`gc_pk_…`) rides in the URL as `?api_key=`. It is
+  origin-locked, which is why it may sit in a page;
+- a **secret** key (`gc_sk_…`) never does. `bindStyle` returns a
+  `transformRequest` that sends `Authorization: Bearer` on every request to the
+  tile origin, so the key is in a header and in nothing a browser remembers.
+
+## What a style decides, and what it leaves alone
+
+- **India is the Survey of India map.** The tiles carry India's SOI outline as
+  their country line; a style here adds no boundary of its own and does not draw
+  another claimant's line inside India's box. The rule is `soiBoundaries`, and
+  the tests in `tests/india.test.ts` work their answers from where each place
+  is, not from the filter.
+- **The tile's own names.** A style reads `name:<lang>`; it never invents a
+  name, and a missing attribute falls back to the local name the way the
+  Protomaps expression does.
+- **The ground is Protomaps' design.** See `THIRD-PARTY.md`: the style is
+  `@protomaps/basemaps` (BSD-3-Clause), the design is CC0, the icons MIT and the
+  fonts OFL 1.1.
+
+## Development
+
+```bash
+pnpm install
+pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
+```
+
+`pnpm test:render` draws each base style in a headless browser and compares it
+with the style the sites shipped before this package; see `tests/render`.
+
+## Licence
+
+Apache-2.0. The styles draw the Protomaps basemap over geolith's tiles; the
+notices that come with that are in `THIRD-PARTY.md`.

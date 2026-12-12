@@ -1,0 +1,21 @@
+NAME=$(git config user.name)
+EMAIL=$(git config user.email)
+
+if [ -z "$NAME" ]; then
+    echo "empty git config user.name"
+    exit 1
+fi
+
+if [ -z "$EMAIL" ]; then
+    echo "empty git config user.email"
+    exit 1
+fi
+
+# Every commit carries the author's Signed-off-by trailer. `replace` (not
+# `doNothing`) rewrites a wrong trailer to the configured identity, so the
+# signature is an invariant a tool cannot override.
+git interpret-trailers --if-exists replace --trailer \
+    "Signed-off-by: $NAME <$EMAIL>" \
+    --in-place "$1"
+
+pnpm exec commitlint --edit $1
