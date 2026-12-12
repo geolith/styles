@@ -93,6 +93,26 @@ pnpm install
 pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 ```
 
+### Gates, and the one the linter cannot run
+
+| Command          | Exit | Note                                                                                                |
+| ---------------- | ---- | --------------------------------------------------------------------------------------------------- |
+| `pnpm lint`      | 0    | `vp lint src` (type-aware, 0 warnings) then `scripts/lint-tests.mjs`, one test file per process     |
+| `pnpm format`    | 0    | `vp fmt --check`                                                                                    |
+| `pnpm typecheck` | 0    | `tsc` over `src`, `tests` and `scripts`                                                             |
+| `pnpm test`      | 0    | 229 tests                                                                                           |
+| `pnpm build`     | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.mjs` on the built entry |
+
+`vp lint tests` — the whole test tree in one program — aborts on this repo:
+tsrs, the type-aware engine, exhausts its 32 GiB compressed-pointer arena
+(`tsrs: the arena address range is exhausted`, about 29 GiB in use). The same
+settings pass for `src` and in `globe`, so the limit is the engine's, not a
+finding. Linting one file per process works for 10 of the 11 test files;
+`tests/bases.test.ts` still cannot be loaded by it and is printed as a named
+SKIP by `scripts/lint-tests.mjs`. That file is typechecked by `pnpm typecheck`
+and run by `pnpm test`; its lint coverage is the gap, and it is stated here
+rather than hidden.
+
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.
 

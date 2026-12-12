@@ -2,7 +2,7 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { BASES, LANGUAGE_CODES, buildLayers, buildStyle } from '../src/index';
-import type { StyleRecord } from '../src/index';
+import type { BuildOptions, StyleRecord } from '../src/index';
 
 // Every value of every option, on every base, must compile to a style the spec
 // accepts. This is the test a weight once failed: `roadWeight: 'thin'` wrapped
@@ -48,6 +48,39 @@ describe('every option value on every base', () => {
           validateStyleMin(style as never).map((error) => error.message),
         ).toEqual([]);
       });
+});
+
+describe('every style is a valid MapLibre style', () => {
+  const cases: [string, Partial<StyleRecord>, Partial<BuildOptions>?][] = [
+    ['light', { base: 'light' }],
+    ['dark', { base: 'dark' }],
+    ['white', { base: 'white' }],
+    ['grayscale', { base: 'grayscale' }],
+    ['black', { base: 'black' }],
+    ['English labels', { labels: 'english' }],
+    ['Tamil', { lang: 'ta' }],
+    ['Odia', { lang: 'or' }],
+    ['the tile oceans', {}, { oceans: 'tile' }],
+    ['the tile water names', {}, { lakes: 'tile' }],
+    ['no points of interest', { density: { pois: 'none' } }],
+    ['few points of interest', { density: { pois: 'few' } }],
+    ['fewer names', { density: { labels: 'low' } }],
+    ['more names', { density: { labels: 'high' } }],
+    ['thin roads', { roadWeight: 'thin' }],
+    ['bold roads', { roadWeight: 'bold' }],
+    ['a flavour override', { flavour: { earth: '#f0ead8', water: '#a9cde0' } }],
+  ];
+  for (const [name, extra, options] of cases)
+    it(name, () => {
+      const base = (extra.base ?? 'light') as StyleRecord['base'];
+      const style = buildStyle(record(base, extra), {
+        source: { tilejson: 'https://api.geolith.app/v1/tiles/planet.json' },
+        ...(options ?? {}),
+      });
+      expect(
+        validateStyleMin(style as never).map((error) => error.message),
+      ).toEqual([]);
+    });
 });
 
 describe('a road weight keeps the curve the style had', () => {

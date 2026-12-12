@@ -48,7 +48,7 @@
     "build": "vp pack && node scripts/emit-styles.mjs && node scripts/check-dist.mjs",
     "test": "vp test run",
     "test:render": "playwright test",
-    "lint": "vp lint",
+    "lint": "vp lint src && node scripts/lint-tests.mjs",
     "format": "vp fmt --check",
     "format:check": "vp fmt --check",
     "format:fix": "vp fmt --write",

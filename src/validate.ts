@@ -165,17 +165,20 @@ export function checkSchema(record: unknown): Problem[] {
   if (!BASES.includes(base as BaseName))
     refuse(`base must be one of ${BASES.join(', ')}`);
   const lang = record['lang'];
-  if (lang !== undefined && !LANGUAGE_CODES.includes(lang as string))
+  if (
+    typeof lang !== 'undefined' &&
+    (typeof lang !== 'string' || !LANGUAGE_CODES.includes(lang))
+  )
     refuse(
-      `lang must be one of the 50 codes the tiles carry, not "${String(lang)}"`,
+      `lang must be one of the 50 codes the tiles carry, not "${typeof lang === 'string' ? lang : typeof lang}"`,
     );
   const labels = record['labels'];
   if (labels !== undefined && labels !== 'tile' && labels !== 'english')
     refuse('labels must be "tile" or "english"');
   const weight = record['roadWeight'];
   if (
-    weight !== undefined &&
-    !['thin', 'normal', 'bold'].includes(String(weight))
+    typeof weight !== 'undefined' &&
+    (typeof weight !== 'string' || !['thin', 'normal', 'bold'].includes(weight))
   )
     refuse('roadWeight must be thin, normal or bold');
   const name = record['name'];
@@ -251,12 +254,16 @@ export function checkSchema(record: unknown): Problem[] {
         if (!['pois', 'labels'].includes(key))
           refuse(`unknown density field "${key}"`);
       const pois = density['pois'];
-      if (pois !== undefined && !['none', 'few', 'all'].includes(String(pois)))
+      if (
+        typeof pois !== 'undefined' &&
+        (typeof pois !== 'string' || !['none', 'few', 'all'].includes(pois))
+      )
         refuse('density.pois must be none, few or all');
       const labelDensity = density['labels'];
       if (
-        labelDensity !== undefined &&
-        !['low', 'normal', 'high'].includes(String(labelDensity))
+        typeof labelDensity !== 'undefined' &&
+        (typeof labelDensity !== 'string' ||
+          !['low', 'normal', 'high'].includes(labelDensity))
       )
         refuse('density.labels must be low, normal or high');
     }
