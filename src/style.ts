@@ -1,0 +1,225 @@
+import { layers, namedFlavor } from '@protomaps/basemaps';
+import type { Flavor } from '@protomaps/basemaps';
+import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
+
+import { withDensity, withRoadWeight } from './density';
+import { LABEL_SOURCE, englishLabelLayers, englishOnly, labelData } from './english';
+import type { LabelPoint } from './english';
+import { registerLanguagePairs } from './language';
+import { countryLine, englishOceans, laterWaterLabels } from './labels';
+import type { BaseName, StyleRecord } from './record';
+import { DEFAULT_RECORD, SCHEMA_VERSION } from './record';
+import {
+  API_ORIGIN,
+  PRODUCTION_ASSETS,
+  PRODUCTION_TILEJSON,
+  PLACEHOLDER_KEY,
+  SOURCE,
+  tileSource,
+} from './source';
+import type { TileSourceOptions } from './source';
+import { themeOf } from './theme';
+import type { Theme } from './theme';
+import { soiBoundaries } from './india';
+import { withFallbacks } from './tile-fallbacks';
+import type { FontOptions } from './tile-fallbacks';
+
+/** Where the tiles come from, and the few things a page supplies itself. */
+export interface BuildOptions {
+  /** The tiles, and the credential they are asked with. */
+  readonly source: TileSourceOptions;
+  /** The origin that serves `/basemap/fonts` and `/basemap/sprites`. */
+  readonly assets?: string;
+  /** The sprite and glyph URLs, when they are not under {@link assets}. */
+  readonly sprite?: string;
+  readonly glyphs?: string;
+  /** The points an `english` record draws its country and ocean names from. */
+  readonly points?: readonly LabelPoint[];
+  /** The credit line on the source; `''` for a map that lists its own. */
+  readonly attribution?: string;
+  /** How the Devanagari font stack is resolved. */
+  readonly fonts?: FontOptions;
+  /**
+   * The five oceans' names: `english` renames them inside the tile's own ocean
+   * layer (the tiles carry them in Slovak). The house style renames them; the
+   * `.glx` viewer asks for the tile's own names.
+   */
+  readonly oceans?: 'english' | 'tile';
+  /**
+   * Water names: `regional` waits for zoom 4, so a world view is not covered in
+   * lakes above its country names. The `.glx` viewer asks for the tile's own
+   * zooms; the house style and the marketing site wait.
+   */
+  readonly lakes?: 'regional' | 'tile';
+}
+
+/** The flavour a record builds on: the base, with any colour the record names. */
+export function flavourOf(record: StyleRecord): Flavor {
+  const base = namedFlavor(record.base);
+  if (record.flavour === undefined) return base;
+  return { ...base, ...record.flavour } as Flavor;
+}
+
+/** The theme a record draws with: the house theme of the base, then the record. */
+export function themeFor(record: StyleRecord): Theme {
+  const house = themeOf(record.base);
+  const override = record.theme;
+  if (override === undefined) return house;
+  return {
+    base: house.base,
+    countryLine:
+      override.countryLine !== undefined
+        ? override.countryLine
+        : house.countryLine,
+    countryInk: override.countryInk ?? house.countryInk,
+    oceanInk: override.oceanInk ?? house.oceanInk,
+    halo: override.halo ?? house.halo,
+  };
+}
+
+/**
+ * The style's layers, compiled from a record.
+ *
+ * Every rule is a separate step over the same layer list, in this order: the
+ * Protomaps ground of the record's flavour, the tile fallbacks, India's
+ * boundary filter, the theme's country line, the ocean names, the water zoom,
+ * the densities, the road weight, then the English label replacement. A rule
+ * the record leaves at its default leaves the list exactly as it was, so a
+ * default record compiles to the document the sites shipped before this
+ * package existed.
+ */
+export function buildLayers(
+  record: StyleRecord = DEFAULT_RECORD,
+  options: Omit<BuildOptions, 'source'> = {},
+): LayerSpecification[] {
+  const lang = record.lang ?? 'en';
+  const theme = themeFor(record);
+  // Every pair the tiles write is ours to declare: the library knows 41, the
+  // tiles carry 50, and a code it does not know assumes Latin.
+  registerLanguagePairs();
+  const flavor = layers(SOURCE, flavourOf(record), {
+    lang,
+  }) as unknown as LayerSpecification[];
+  let out = withFallbacks(flavor, options.fonts) as LayerSpecification[];
+  out = soiBoundaries(out);
+  out = countryLine(out, theme);
+  if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
+  if ((options.lakes ?? 'regional') === 'regional') out = laterWaterLabels(out);
+  out = withDensity(out, record.density);
+  out = withRoadWeight(out, record.roadWeight);
+  if (record.labels === 'english')
+    out = [...englishOnly(out), ...englishLabelLayers(theme)];
+  return out;
+}
+
+/** The sprite URL a site serves for a base: `/basemap/sprites/v4/…`. */
+export function spriteUrl(base: BaseName, assets: string): string {
+  return `${assets.replace(/\/$/, '')}/basemap/sprites/v4/${spriteName(base)}`;
+}
+
+/** The sprite the hosted API serves for a base, once the gateway route is live. */
+export function hostedSprite(base: BaseName): string {
+  return `${API_ORIGIN}/v1/sprites/${spriteName(base)}`;
+}
+
+/** The sprite a base draws: the five colours share two sprite sheets. */
+function spriteName(base: BaseName): 'light' | 'dark' {
+  return base === 'dark' || base === 'black' ? 'dark' : 'light';
+}
+
+/** The glyph URL a site serves: `/basemap/fonts/…`. */
+export function glyphUrl(assets: string): string {
+  return `${assets.replace(/\/$/, '')}/basemap/fonts/{fontstack}/{range}.pbf`;
+}
+
+/**
+ * The glyph URL the hosted API serves, once the gateway route is live.
+ *
+ * The default of a published style is still a site's own `/basemap` files: the
+ * API route answers 404 until the gateway serves it, and a style whose glyphs
+ * 404 draws no label at all.
+ */
+export function hostedGlyphUrl(): string {
+  return `${API_ORIGIN}/v1/fonts/{fontstack}/{range}.pbf`;
+}
+
+/** The font URL alone, for a caller that names glyphs without a sprite. */
+export function hostedFonts(): string {
+  return hostedGlyphUrl();
+}
+
+/**
+ * A complete style, compiled from a record.
+ *
+ * The result is a plain MapLibre style document: JSON, with no function in it,
+ * so a studio edits the record, the server compiles it, and a page renders it
+ * unchanged. A secret key is never in it — for one, call `bindStyle` and hand
+ * its `transformRequest` to the map.
+ */
+export function buildStyle(
+  record: StyleRecord = DEFAULT_RECORD,
+  options: BuildOptions,
+): StyleSpecification {
+  const base = record.base;
+  const { source } = tileSource(options.source);
+  const english = record.labels === 'english';
+  return {
+    version: 8,
+    glyphs:
+      options.glyphs ??
+      (options.assets === undefined
+        ? glyphUrl(PRODUCTION_ASSETS)
+        : glyphUrl(options.assets)),
+    sprite:
+      options.sprite ??
+      (options.assets === undefined
+        ? spriteUrl(base, PRODUCTION_ASSETS)
+        : spriteUrl(base, options.assets)),
+    sources: {
+      [SOURCE]: source,
+      ...(english
+        ? {
+            [LABEL_SOURCE]: {
+              type: 'geojson' as const,
+              data: labelData(options.points ?? []),
+            },
+          }
+        : {}),
+    },
+    layers: buildLayers(record, {
+      assets: options.assets,
+      attribution: options.attribution,
+      fonts: options.fonts,
+      lakes: options.lakes,
+      oceans: options.oceans,
+      points: options.points,
+    }),
+  };
+}
+
+/** The house record of one base, with every other field at its default. */
+export function houseRecord(base: BaseName): StyleRecord {
+  return { ...DEFAULT_RECORD, schemaVersion: SCHEMA_VERSION, base };
+}
+
+/**
+ * The house light style, ready to use: the Protomaps light ground over the
+ * hosted planet tile set, English ocean names, water names from zoom 4.
+ *
+ * It carries a placeholder key. Copy it, bind it with `bindStyle`, or read the
+ * same document as `@geolith/styles/light.json`.
+ */
+export const light: StyleSpecification = buildStyle(houseRecord('light'), {
+  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+});
+
+/** The house dark style; see {@link light}. */
+export const dark: StyleSpecification = buildStyle(houseRecord('dark'), {
+  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+});
+
+/** The two house styles by name. */
+export const STYLES: Readonly<Record<'light' | 'dark', StyleSpecification>> = {
+  light,
+  dark,
+};

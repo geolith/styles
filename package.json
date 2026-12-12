@@ -37,21 +37,23 @@
       "import": "./dist/index.js"
     },
     "./light.json": "./dist/light.json",
-    "./dark.json": "./dist/dark.json"
+    "./dark.json": "./dist/dark.json",
+    "./style-record.schema.json": "./dist/style-record.schema.json"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "prepare": "vp pack && node scripts/emit-styles.mjs && (is-ci || husky)",
-    "build": "vp pack && node scripts/emit-styles.mjs",
+    "prepare": "vp pack && node scripts/emit-styles.mjs && node scripts/check-dist.mjs && (is-ci || husky)",
+    "build": "vp pack && node scripts/emit-styles.mjs && node scripts/check-dist.mjs",
     "test": "vp test run",
     "test:render": "playwright test",
     "lint": "vp lint",
     "format": "vp fmt --check",
     "format:check": "vp fmt --check",
     "format:fix": "vp fmt --write",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
     "@protomaps/basemaps": "^5.7.2"
