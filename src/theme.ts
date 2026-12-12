@@ -91,6 +91,10 @@ export const WHITE_THEME: Theme = {
 export const GRAYSCALE_THEME: Theme = {
   ...LIGHT_THEME,
   base: 'grayscale',
+  // The light line (#666666) is 2.28:1 on the greyscale water and 2.89:1 on a
+  // pier, so this ground takes a darker one: 3.2:1 on the water, 4.9:1 on the
+  // land, both on a ground with no hue to help it.
+  countryLine: { color: '#4d4d4d', width: LIGHT_THEME.countryLine?.width },
   halo: '#cccccc',
 };
 

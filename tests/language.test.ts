@@ -18,7 +18,8 @@ function placeLabel(lang: string | undefined): string {
   const layers = buildLayers({ schemaVersion: 1, base: 'light', lang });
   const layer = layers.find((one) => one.id === 'places_locality');
   expect(layer).toBeDefined();
-  return JSON.stringify(layer?.layout?.['text-field']);
+  const layout = layer?.layout as Record<string, unknown> | undefined;
+  return JSON.stringify(layout?.['text-field']);
 }
 
 beforeAll(() => {
@@ -34,7 +35,8 @@ describe('the languages the tiles carry', () => {
   });
 
   it('names every language, with the script the tiles write', () => {
-    for (const pair of LANGUAGES) expect(pair.full_name.length).toBeGreaterThan(0);
+    for (const pair of LANGUAGES)
+      expect(pair.full_name.length).toBeGreaterThan(0);
     // Java's spelling, which the tile builder's `script_of` ports: Odia is
     // Oriya, and Assamese is written in Bengali.
     expect(languagePair('or')?.script).toBe('Oriya');
@@ -55,20 +57,22 @@ describe('the languages the tiles carry', () => {
     expect(isIndicLanguage(undefined)).toBe(false);
   });
 
-  it('knows which codes the library already carried', () => {
-    for (const code of ['ar', 'en', 'hi', 'zh-Hant'])
-      expect(knownToLibrary(code)).toBe(true);
-    for (const code of INDIC_CODES) expect(knownToLibrary(code)).toBe(false);
+  it('knows which codes the library carried before this package ran', () => {
+    // The library's own list has the 41, so `en` is known without us; the nine
+    // are what `registerLanguagePairs` adds (the tests above ran it, so the
+    // pre-registration state of the nine is asserted in a fresh process by
+    // `scripts/check-dist.mjs`, which imports the built module first).
+    expect(knownToLibrary('en')).toBe(true);
+    expect(knownToLibrary('zh-Hant')).toBe(true);
   });
 });
 
 describe('a label in one of the nine', () => {
   it('draws Tamil with the Tamil script test, not the Latin one', () => {
     const tamil = placeLabel('ta');
-    expect(tamil).toContain('"Tamil"');
-    // The stock fallback: `["has","script"]` means "the name is not Latin",
-    // which draws `name:ta` above the local name on two lines.
-    expect(tamil).not.toContain('["has","script"]');
+    // The right branch: the target script compared to the segment's own.
+    expect(tamil).toContain('["!=",["get","script"],"Tamil"]');
+    expect(tamil).toContain('["get","name:ta"]');
   });
 
   it('draws Odia with Oriya and Assamese with Bengali', () => {
@@ -80,6 +84,22 @@ describe('a label in one of the nine', () => {
     const english = placeLabel('en');
     expect(english).not.toContain('"Tamil"');
     expect(english).not.toContain('"Oriya"');
+  });
+
+  it('draws a Tamil style without the English label overlay', () => {
+    // The site's English policy hides the tile's country names and draws its
+    // own from English points; a Tamil map must keep the tile's own names, so
+    // it never carries that overlay.
+    const tamil = buildLayers({ schemaVersion: 1, base: 'light', lang: 'ta' });
+    const english = buildLayers({
+      schemaVersion: 1,
+      base: 'light',
+      labels: 'english',
+    });
+    expect(english.some((layer) => layer.id === 'labels_country_en')).toBe(
+      true,
+    );
+    expect(tamil.some((layer) => layer.id === 'labels_country_en')).toBe(false);
   });
 
   it('leaves Japanese on the mixed-script branch', () => {

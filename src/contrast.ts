@@ -45,9 +45,7 @@ export function mix(ink: string, ground: string, amount: number): string {
   if (top === null || bottom === null) return ground;
   return `#${top
     .map((channel, index) =>
-      Math.round(
-        channel * amount + (bottom[index] ?? 0) * (1 - amount),
-      )
+      Math.round(channel * amount + (bottom[index] ?? 0) * (1 - amount))
         .toString(16)
         .padStart(2, '0'),
     )

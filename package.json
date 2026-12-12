@@ -56,12 +56,12 @@
     "test:dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@protomaps/basemaps": "^5.7.2"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "husky": "^9.1.7",

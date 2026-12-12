@@ -86,7 +86,9 @@ export const LANGUAGE_CODES: readonly string[] = LANGUAGES.map(
 export const MIXED_SCRIPT = '';
 
 /** The pair for `code`, or `undefined` for a language the tiles do not carry. */
-export function languagePair(code: string | undefined): LanguagePair | undefined {
+export function languagePair(
+  code: string | undefined,
+): LanguagePair | undefined {
   if (code === undefined) return undefined;
   return LANGUAGES.find((pair) => pair.lang === code);
 }

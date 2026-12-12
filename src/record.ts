@@ -2,7 +2,7 @@ import type { Flavor } from '@protomaps/basemaps';
 
 import type { Density, RoadWeight } from './density';
 import { LANGUAGE_CODES } from './language';
-import type { BaseName, Theme } from './theme';
+import type { BaseName } from './theme';
 
 /** The five bases, by the names the record uses. */
 export type { BaseName };
@@ -25,7 +25,7 @@ export interface StyleRecord {
   /** Colours to change on that flavour; every key is a Flavor key. */
   readonly flavour?: Partial<Flavor>;
   /** The colours geolith draws over the ground. */
-  readonly theme?: Partial<Theme>;
+  readonly theme?: RecordTheme;
   /** The label language: one of the 50 codes the tiles carry. */
   readonly lang?: string;
   /** `tile` reads the tiles' own country and ocean names. */
@@ -35,6 +35,22 @@ export interface StyleRecord {
   /** What the user calls the style. Not drawn anywhere. */
   readonly name?: string;
   readonly description?: string;
+}
+
+/**
+ * The theme a record may change.
+ *
+ * A record names colours. It does not name a width, an opacity, a font or a
+ * layer: the country line's weight is the house ramp's, set in code, because a
+ * record that could name one could publish India's border at zero width. The
+ * rule that the border is drawn is legal, not a preference.
+ */
+export interface RecordTheme {
+  readonly countryInk?: string;
+  readonly oceanInk?: string;
+  readonly halo?: string;
+  /** The country line's colour, or `null` to leave the flavour's own line. */
+  readonly countryLine?: { readonly color: string } | null;
 }
 
 /** The Protomaps flavours a record may build on, in the order the console lists them. */
@@ -63,16 +79,18 @@ export const DEFAULT_RECORD: StyleRecord = {
  * The record's JSON Schema, for a form, a store or a model's output.
  *
  * It is the contract the studio and any assistant hold to: the fields are the
- * record's own, the enums are the lists this package accepts, and there is no
- * `additionalProperties`, so a field outside the schema is refused rather than
- * silently dropped.
+ * record's own, the enums are the lists this package accepts, and
+ * `additionalProperties: false` means a field outside the schema is refused
+ * rather than silently dropped. `validate` enforces every constraint here —
+ * `tests/security.test.ts` walks them, so a constraint the schema declares is
+ * a constraint the package enforces.
  */
 export const styleRecordSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://api.geolith.app/v1/styles/record.schema.json',
   title: 'geolith style record',
   description:
-    "The saved form of a geolith map style: a Protomaps base, the colours drawn over it, a label language and three switches. @geolith/styles compiles it to MapLibre style JSON.",
+    'The saved form of a geolith map style: a Protomaps base, the colours drawn over it, a label language and three switches. @geolith/styles compiles it to MapLibre style JSON.',
   type: 'object',
   required: ['schemaVersion', 'base'],
   additionalProperties: false,
@@ -94,6 +112,8 @@ export const styleRecordSchema = {
         oceanInk: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
         halo: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
         countryLine: {
+          description:
+            "A colour and nothing else: the width and the opacity of India's border are set in code and a record may not change them.",
           oneOf: [
             { type: 'null' },
             {
@@ -119,7 +139,7 @@ export const styleRecordSchema = {
       },
     },
     roadWeight: { type: 'string', enum: ['thin', 'normal', 'bold'] },
-    name: { type: 'string', maxLength: 80 },
+    name: { type: 'string', minLength: 1, maxLength: 80 },
     description: { type: 'string', maxLength: 280 },
   },
 } as const;

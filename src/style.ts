@@ -3,7 +3,12 @@ import type { Flavor } from '@protomaps/basemaps';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { withDensity, withRoadWeight } from './density';
-import { LABEL_SOURCE, englishLabelLayers, englishOnly, labelData } from './english';
+import {
+  LABEL_SOURCE,
+  englishLabelLayers,
+  englishOnly,
+  labelData,
+} from './english';
 import type { LabelPoint } from './english';
 import { registerLanguagePairs } from './language';
 import { countryLine, englishOceans, laterWaterLabels } from './labels';
@@ -18,10 +23,10 @@ import {
   tileSource,
 } from './source';
 import type { TileSourceOptions } from './source';
-import { themeOf } from './theme';
+import { COUNTRY_WIDTH, themeOf } from './theme';
 import type { Theme } from './theme';
 import { soiBoundaries } from './india';
-import { withFallbacks } from './tile-fallbacks';
+import { withFallbacks, withoutPositionedGlyphs } from './tile-fallbacks';
 import type { FontOptions } from './tile-fallbacks';
 
 /** Where the tiles come from, and the few things a page supplies itself. */
@@ -60,17 +65,28 @@ export function flavourOf(record: StyleRecord): Flavor {
   return { ...base, ...record.flavour } as Flavor;
 }
 
-/** The theme a record draws with: the house theme of the base, then the record. */
+/**
+ * The theme a record draws with: the house theme of the base, then the record's
+ * colours.
+ *
+ * A record names a country line **colour**; the width and the opacity are the
+ * house ramp's, from this module. That is the one place a published style
+ * cannot reach: India's border is drawn at the house weight whatever a record,
+ * a form or a model says.
+ */
 export function themeFor(record: StyleRecord): Theme {
   const house = themeOf(record.base);
   const override = record.theme;
   if (override === undefined) return house;
+  const color = override.countryLine;
   return {
     base: house.base,
     countryLine:
-      override.countryLine !== undefined
-        ? override.countryLine
-        : house.countryLine,
+      color === undefined
+        ? house.countryLine
+        : color === null
+          ? null
+          : { color: color.color, width: COUNTRY_WIDTH },
     countryInk: override.countryInk ?? house.countryInk,
     oceanInk: override.oceanInk ?? house.oceanInk,
     halo: override.halo ?? house.halo,
@@ -101,6 +117,10 @@ export function buildLayers(
     lang,
   }) as unknown as LayerSpecification[];
   let out = withFallbacks(flavor, options.fonts) as LayerSpecification[];
+  // The tiles carry `name` and `name:<lang>`, never the Protomaps `pgf:`
+  // positioned-glyph runs: a Devanagari style that kept those reads would draw
+  // no Hindi, Nepali or Marathi label at all.
+  out = withoutPositionedGlyphs(out) as LayerSpecification[];
   out = soiBoundaries(out);
   out = countryLine(out, theme);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);

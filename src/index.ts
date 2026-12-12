@@ -28,10 +28,7 @@
  *   the 50 languages the tiles carry and never invents a name.
  */
 export { channels, contrast, luminance, mix } from './contrast';
-export {
-  withDensity,
-  withRoadWeight,
-} from './density';
+export { withDensity, withRoadWeight } from './density';
 export type { Density, LabelDensity, PoiDensity, RoadWeight } from './density';
 export {
   LABEL_SOURCE,
@@ -65,7 +62,7 @@ export {
   SCHEMA_VERSION,
   styleRecordSchema,
 } from './record';
-export type { BaseName, StyleRecord } from './record';
+export type { BaseName, RecordTheme, StyleRecord } from './record';
 export {
   API_ORIGIN,
   PLACEHOLDER_KEY,
@@ -107,10 +104,11 @@ export {
   themeFor,
 } from './style';
 export type { BuildOptions } from './style';
-export { withFallbacks } from './tile-fallbacks';
+export { withFallbacks, withoutPositionedGlyphs } from './tile-fallbacks';
 export type { FontOptions } from './tile-fallbacks';
 export {
   ALLOWED_HOSTS,
+  MAX_RECORD_BYTES,
   MAX_STYLE_BYTES,
   MIN_COUNTRY_LINE_CONTRAST,
   MIN_LABEL_CONTRAST,
@@ -118,6 +116,8 @@ export {
   checkContrast,
   checkIndia,
   checkSchema,
+  houseWidthAt,
   validate,
+  widthAt,
 } from './validate';
 export type { Problem, Validation } from './validate';

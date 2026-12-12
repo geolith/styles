@@ -43,7 +43,8 @@ export interface TileSourceOptions {
 export const SOURCE = 'geolith';
 
 /** The hosted planet tile set's TileJSON. */
-export const PRODUCTION_TILEJSON = 'https://api.geolith.app/v1/tiles/planet.json';
+export const PRODUCTION_TILEJSON =
+  'https://api.geolith.app/v1/tiles/planet.json';
 
 /** The origin that serves the fonts and sprites of the house styles. */
 export const PRODUCTION_ASSETS = 'https://geolith.app';
@@ -128,7 +129,9 @@ export function tileSource(options: TileSourceOptions): BoundSource {
   const hasJson = options.tilejson !== undefined;
   const hasTiles = options.tiles !== undefined && options.tiles.length > 0;
   if (hasJson === hasTiles)
-    throw new Error('a tile source names either a TileJSON URL or a tile template');
+    throw new Error(
+      'a tile source names either a TileJSON URL or a tile template',
+    );
   const source: VectorSourceSpecification = {
     type: 'vector',
     ...(hasJson
@@ -145,7 +148,9 @@ export function tileSource(options: TileSourceOptions): BoundSource {
       : { attribution: options.attribution }),
   };
   const transform = transformRequest(options);
-  return transform === undefined ? { source } : { source, transformRequest: transform };
+  return transform === undefined
+    ? { source }
+    : { source, transformRequest: transform };
 }
 
 /** A style and the request transform its credential needs. */
@@ -165,9 +170,11 @@ export function bindStyle(
   style: StyleSpecification,
   options: TileSourceOptions,
 ): BoundStyle {
-  const existing = style.sources[SOURCE] as VectorSourceSpecification | undefined;
+  const existing = style.sources[SOURCE] as
+    | VectorSourceSpecification
+    | undefined;
   const { source, transformRequest: transform } = tileSource(options);
-  const bound: VectorSourceSpecification = { ...(existing ?? {}), ...source };
+  const bound: VectorSourceSpecification = { ...existing, ...source };
   const styleWithSource: StyleSpecification = {
     ...style,
     sources: { ...style.sources, [SOURCE]: bound },

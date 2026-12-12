@@ -1,9 +1,8 @@
 import type {
   ExpressionSpecification,
-  FeatureCollection,
   FilterSpecification,
+  GeoJSONSourceSpecification,
   LayerSpecification,
-  Point,
 } from 'maplibre-gl';
 
 import { LAKE_LABEL_MINZOOM } from './labels';
@@ -36,7 +35,7 @@ export interface LabelPoint {
 /** The English label points as a GeoJSON source. */
 export function labelData(
   points: readonly LabelPoint[],
-): FeatureCollection<Point, Omit<LabelPoint, 'coordinates'>> {
+): GeoJSONSourceSpecification['data'] {
   return {
     type: 'FeatureCollection',
     features: points.map(({ kind, name, rank, coordinates }) => ({
@@ -44,27 +43,23 @@ export function labelData(
       properties: { kind, name, rank },
       geometry: { type: 'Point' as const, coordinates: [...coordinates] },
     })),
-  };
+  } as GeoJSONSourceSpecification['data'];
 }
 
 /**
  * The Protomaps style filters with the legacy `[op, property, value]` form,
  * which MapLibre cannot mix with an expression: the same test, as one.
  */
-function asExpression(
-  filter: FilterSpecification | undefined,
-): ExpressionSpecification | null | undefined {
+function asExpression(filter: unknown): unknown {
   if (filter === undefined) return undefined;
   const [op, key, ...rest] = filter as unknown as [
     string,
     unknown,
     ...unknown[],
   ];
-  if (typeof key !== 'string') return filter as unknown as ExpressionSpecification;
-  if (op === '==' && rest.length === 1)
-    return ['==', ['get', key], rest[0]] as unknown as ExpressionSpecification;
-  if (op === 'in')
-    return ['in', ['get', key], ['literal', rest]] as unknown as ExpressionSpecification;
+  if (typeof key !== 'string') return filter;
+  if (op === '==' && rest.length === 1) return ['==', ['get', key], rest[0]];
+  if (op === 'in') return ['in', ['get', key], ['literal', rest]];
   return null;
 }
 
@@ -99,7 +94,7 @@ export function englishOnly(
         ...layer,
         filter: (own === undefined
           ? READABLE
-          : ['all', own, READABLE]) as FilterSpecification,
+          : ['all', own, READABLE]) as unknown as FilterSpecification,
       };
     }
     return layer;

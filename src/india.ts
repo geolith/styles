@@ -1,5 +1,10 @@
-import type { Polygon } from 'geojson';
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
+
+/** India's bounding box as the polygon `within` reads. */
+export type IndiaBox = {
+  readonly type: 'Polygon';
+  readonly coordinates: readonly (readonly (readonly number[])[])[];
+};
 
 /**
  * India's bounding box, west, south, east, north.
@@ -18,7 +23,7 @@ export const INDIA_BBOX = [67.9, 6.4, 97.5, 37.6] as const;
 const [WEST, SOUTH, EAST, NORTH] = INDIA_BBOX;
 
 /** {@link INDIA_BBOX} as the polygon `within` reads. */
-export const INDIA_BOX: Polygon = {
+export const INDIA_BOX: IndiaBox = {
   type: 'Polygon',
   coordinates: [
     [

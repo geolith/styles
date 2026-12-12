@@ -21,6 +21,26 @@ const EXPECTED = [
   'validate',
 ];
 
+/** Every value of every option, so a combination that refuses to draw is caught here. */
+const VARIANTS = [
+  {},
+  { labels: 'tile' },
+  { labels: 'english' },
+  { density: { pois: 'none' } },
+  { density: { pois: 'few' } },
+  { density: { labels: 'low' } },
+  { density: { labels: 'high' } },
+  { roadWeight: 'thin' },
+  { roadWeight: 'bold' },
+  { lang: 'hi' },
+  { lang: 'ta' },
+  {
+    labels: 'english',
+    density: { pois: 'few', labels: 'high' },
+    roadWeight: 'bold',
+  },
+];
+
 const missing = EXPECTED.filter((name) => styles[name] === undefined);
 if (missing.length > 0) {
   console.error(`the built entry does not export: ${missing.join(', ')}`);
@@ -29,18 +49,29 @@ if (missing.length > 0) {
 
 const failures = [];
 for (const base of styles.BASES) {
-  const record = { schemaVersion: styles.SCHEMA_VERSION, base };
-  const check = styles.validate(record);
-  if (!check.ok) {
-    failures.push(`${base}: ${check.problems.map((p) => p.message).join('; ')}`);
-    continue;
+  for (const extra of VARIANTS) {
+    const record = { schemaVersion: styles.SCHEMA_VERSION, base, ...extra };
+    const check = styles.validate(record);
+    if (!check.ok) {
+      failures.push(
+        `${base} ${JSON.stringify(extra)}: ${check.problems.map((p) => p.message).join('; ')}`,
+      );
+      continue;
+    }
+    const style = styles.buildStyle(record, {
+      source: { tilejson: 'https://api.geolith.app/v1/tiles/planet.json' },
+    });
+    const errors = validateStyleMin(style).map((error) => error.message);
+    if (errors.length > 0)
+      failures.push(`${base} ${JSON.stringify(extra)}: ${errors.join('; ')}`);
+    if (style.layers.length < 60)
+      failures.push(
+        `${base} ${JSON.stringify(extra)}: ${style.layers.length} layers`,
+      );
+    // The tiles carry `name` and `name:<lang>`, never a `pgf:` run.
+    if (JSON.stringify(style.layers).includes('pgf:'))
+      failures.push(`${base} ${JSON.stringify(extra)}: reads a pgf: attribute`);
   }
-  const style = styles.buildStyle(record, {
-    source: { tilejson: 'https://api.geolith.app/v1/tiles/planet.json' },
-  });
-  const errors = validateStyleMin(style).map((error) => error.message);
-  if (errors.length > 0) failures.push(`${base}: ${errors.join('; ')}`);
-  if (style.layers.length < 60) failures.push(`${base}: ${style.layers.length} layers`);
 }
 
 // The two house documents load as styles too.
@@ -52,7 +83,8 @@ for (const [name, style] of Object.entries(styles.STYLES)) {
 // The record's schema is the one a form or a model holds to.
 const schema = styles.styleRecordSchema;
 if (schema.properties.base.enum.length !== 5) failures.push('schema: bases');
-if (schema.properties.lang.enum.length !== 50) failures.push('schema: languages');
+if (schema.properties.lang.enum.length !== 50)
+  failures.push('schema: languages');
 
 if (failures.length > 0) {
   console.error('the built package does not draw:');
@@ -61,5 +93,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `dist ok: ${styles.BASES.length} bases, ${schema.properties.lang.enum.length} languages, ${EXPECTED.length} exports`,
+  `dist ok: ${styles.BASES.length} bases × ${VARIANTS.length} variants, ${schema.properties.lang.enum.length} languages, ${EXPECTED.length} exports`,
 );

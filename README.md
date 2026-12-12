@@ -28,8 +28,8 @@ origin that holds `/basemap/fonts` and `/basemap/sprites`.
 
 ## The two house styles
 
-| Export  | What it is                                                          |
-| ------- | ------------------------------------------------------------------- |
+| Export  | What it is                                                           |
+| ------- | -------------------------------------------------------------------- |
 | `light` | The Protomaps light ground, English ocean names, water names from z4 |
 | `dark`  | The same over the dark ground                                        |
 
@@ -43,12 +43,12 @@ documents ship as JSON at `@geolith/styles/light.json` and
 import { buildStyle } from '@geolith/styles';
 
 const style = buildStyle({
-  base: 'dark',            // 'light' | 'dark'
-  lang: 'ta',              // one of the 50 codes, or 'en'
-  labels: 'english',       // 'tile' reads the tile's names
-  points,                  // the country and ocean label points 'english' draws
-  oceans: 'tile',          // 'english' renames the five the data has in Slovak
-  lakes: 'tile',           // 'regional' waits for zoom 4
+  base: 'dark', // 'light' | 'dark'
+  lang: 'ta', // one of the 50 codes, or 'en'
+  labels: 'english', // 'tile' reads the tile's names
+  points, // the country and ocean label points 'english' draws
+  oceans: 'tile', // 'english' renames the five the data has in Slovak
+  lakes: 'tile', // 'regional' waits for zoom 4
   source: { tilejson: '…', key },
   assets: 'https://your.site',
   theme: { countryInk: '#333333' },

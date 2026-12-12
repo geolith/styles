@@ -95,7 +95,9 @@ describe('the five bases', () => {
   });
 
   it('each carry their own theme, and a base outside the five throws', () => {
-    const haloes = BASES.map((base) => themeFor({ schemaVersion: 1, base }).halo);
+    const haloes = BASES.map(
+      (base) => themeFor({ schemaVersion: 1, base }).halo,
+    );
     expect(new Set(haloes).size).toBe(BASES.length);
     expect(() => themeOf('sepia' as never)).toThrow(/unknown base/);
   });
@@ -145,7 +147,9 @@ describe('the ground over the tiles', () => {
   });
 
   it('answers the Devanagari stack with the font a set holds', () => {
-    const text = JSON.stringify(buildLayers({ schemaVersion: 1, base: 'light' }));
+    const text = JSON.stringify(
+      buildLayers({ schemaVersion: 1, base: 'light' }),
+    );
     expect(text).not.toContain('Noto Sans Devanagari Regular v1');
     expect(text).toContain('Noto Sans Regular');
   });
@@ -248,8 +252,8 @@ describe('a secret key', () => {
       url: 'https://api.example.test/v1/tiles/planet/0/0/0.mvt',
       headers: { Authorization: 'Bearer gc_sk_secret' },
     });
-    expect(transformRequest?.('https://geolith.app/basemap/fonts/x/0.pbf')).toBe(
-      undefined,
-    );
+    expect(
+      transformRequest?.('https://geolith.app/basemap/fonts/x/0.pbf'),
+    ).toBe(undefined);
   });
 });
