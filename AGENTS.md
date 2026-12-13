@@ -52,6 +52,16 @@ merged with a merge commit.
   and a halo. Anything that needs more than that is an option, not a theme
   field, and an option is data with a default that matches the house style.
 
+## Dependencies
+
+Dependencies move by one hand-made sweep, not by bot PRs: **`chore(deps): every
+dependency on its latest release`**, monthly, and at once on any advisory. There
+is no `.github/dependabot.yml`, because the house gate refuses a
+`dependabot/...` branch, a capitalised title and a long commit body, so a bot's
+version-update PR could never be merged as it arrived. GitHub's security alerts
+stay on; an advisory is fixed by a hand PR, not an automated one. This overrides
+the house checklist's `dependabot.yml` line for this repo.
+
 ## Where the facts live
 
 | Question                              | File                    |
