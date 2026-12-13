@@ -123,6 +123,13 @@ numbers and the issue text for the engine are in the workspace's
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.
 
+## Dependencies
+
+Dependencies move by one hand-made sweep, **`chore(deps): every dependency on
+its latest release`**: monthly, and at once on any advisory. There are no
+Dependabot version-update PRs; GitHub's security alerts stay on, and an advisory
+is fixed by a hand PR.
+
 ## Licence
 
 Apache-2.0. The styles draw the Protomaps basemap over geolith's tiles; the
