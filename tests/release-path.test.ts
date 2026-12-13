@@ -67,3 +67,17 @@ describe('the release workflow', () => {
     expect(workflow).not.toContain('@geolith/globe');
   });
 });
+
+describe('the branch-name check', () => {
+  it('leaves the branches of release-please and dependabot alone', () => {
+    // Their branch names are fixed by the tools and cannot match the house
+    // pattern, so a release PR could never pass the check. The job is skipped
+    // for them (a skipped job is a pass); every other branch is still checked.
+    const lint = read('.github/workflows/lint-branch.yml');
+    expect(lint).toContain("!startsWith(github.head_ref, 'release-please--')");
+    expect(lint).toContain("!startsWith(github.head_ref, 'dependabot/')");
+    expect(lint).toContain(
+      "regex: '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/[a-z0-9]+(-[a-z0-9]+)*$'",
+    );
+  });
+});
