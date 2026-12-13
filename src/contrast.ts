@@ -19,7 +19,7 @@ export function channels(color: string): [number, number, number] | null {
 export function luminance(color: string): number | null {
   const rgb = channels(color);
   if (rgb === null) return null;
-  const [r = 0, g = 0, b = 0] = rgb.map((channel) => {
+  const [r, g, b] = rgb.map((channel) => {
     const value = channel / 255;
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
@@ -45,9 +45,7 @@ export function mix(ink: string, ground: string, amount: number): string {
   if (top === null || bottom === null) return ground;
   return `#${top
     .map((channel, index) =>
-      Math.round(
-        channel * amount + (bottom[index] ?? 0) * (1 - amount),
-      )
+      Math.round(channel * amount + (bottom[index] ?? 0) * (1 - amount))
         .toString(16)
         .padStart(2, '0'),
     )

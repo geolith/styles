@@ -1,7 +1,4 @@
-import type {
-  ExpressionSpecification,
-  LayerSpecification,
-} from 'maplibre-gl';
+import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 
 import type { Theme } from './theme';
 

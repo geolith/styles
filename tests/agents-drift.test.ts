@@ -35,7 +35,7 @@ describe('the house block', () => {
   it('is the set of blocks this repo needs', () => {
     const found = [...agents.matchAll(/<!-- house:(js|rust):start v=/g)]
       .map((m) => m[1])
-      .sort();
+      .sort((x, y) => String(x).localeCompare(String(y)));
     expect(found).toEqual([...EXPECTED].sort());
   });
 });

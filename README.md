@@ -28,8 +28,8 @@ origin that holds `/basemap/fonts` and `/basemap/sprites`.
 
 ## The two house styles
 
-| Export  | What it is                                                          |
-| ------- | ------------------------------------------------------------------- |
+| Export  | What it is                                                           |
+| ------- | -------------------------------------------------------------------- |
 | `light` | The Protomaps light ground, English ocean names, water names from z4 |
 | `dark`  | The same over the dark ground                                        |
 
@@ -43,12 +43,12 @@ documents ship as JSON at `@geolith/styles/light.json` and
 import { buildStyle } from '@geolith/styles';
 
 const style = buildStyle({
-  base: 'dark',            // 'light' | 'dark'
-  lang: 'ta',              // one of the 50 codes, or 'en'
-  labels: 'english',       // 'tile' reads the tile's names
-  points,                  // the country and ocean label points 'english' draws
-  oceans: 'tile',          // 'english' renames the five the data has in Slovak
-  lakes: 'tile',           // 'regional' waits for zoom 4
+  base: 'dark', // 'light' | 'dark'
+  lang: 'ta', // one of the 50 codes, or 'en'
+  labels: 'english', // 'tile' reads the tile's names
+  points, // the country and ocean label points 'english' draws
+  oceans: 'tile', // 'english' renames the five the data has in Slovak
+  lakes: 'tile', // 'regional' waits for zoom 4
   source: { tilejson: '…', key },
   assets: 'https://your.site',
   theme: { countryInk: '#333333' },
@@ -92,6 +92,33 @@ The credential follows the API's rule:
 pnpm install
 pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 ```
+
+### Gates
+
+| Command                                 | Exit | Note                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                             | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                     |
+| `pnpm format`                           | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                         |
+| `pnpm typecheck`                        | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                  |
+| `pnpm test`                             | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                                |
+| `pnpm build`                            | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.mjs` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
+| `node scripts/foreign-origin-proof.mjs` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                               |
+
+**A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
+aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB
+arena), and this repo carried a per-file lint script and a named skip. The cause
+was one line: `expect(...)` applied to a value typed as MapLibre's paint-property
+union, whose `ExpressionSpecification` is a huge recursive type. Reading the colour
+through a minimal local type (`{ paint?: Record<string, unknown> }`) fixed it, and
+the whole repo now lints in one process. Keep layer paint values out of `expect` in
+the tests; compare strings, or read them as `unknown`.
+
+What a customer pays for the public types was measured with
+`tsc --extendedDiagnostics` on a five-line file that imports `buildStyle`,
+`validate` and `StyleRecord` and calls both: **2 instantiations, 0.08 s check time,
+66 MB**. Nothing in the exported types needs to be made opaque. The bisect, the
+numbers and the issue text for the engine are in the workspace's
+`research/styles-studio/tsrs-arena-repro/`.
 
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.

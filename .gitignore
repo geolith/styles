@@ -24,3 +24,6 @@ fixture/.nuxt/
 fixture/.output/
 test-results/
 playwright-report/
+
+# Cached tile ranges for the render comparison.
+.cache/

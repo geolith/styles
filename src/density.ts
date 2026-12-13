@@ -68,15 +68,47 @@ export function withDensity(
   });
 }
 
-/** A width expression scaled by `factor`. */
-function scaled(
+/**
+ * A width, scaled by `factor`, as an expression the spec accepts.
+ *
+ * A zoom expression may only be the input of a top-level `interpolate` or
+ * `step`, so a width cannot be multiplied:
+ * `['*', ['interpolate', …['zoom']…], f]` is exactly what
+ * `@maplibre/maplibre-gl-style-spec` refuses, with one zoom-expression error
+ * per stop. The curve is rebuilt instead, with the same stops and every output
+ * scaled — the same drawing at a different weight.
+ *
+ * `null` answers for a width the scale cannot rebuild (a `case`, a
+ * `categorical` reading the zoom, a string). The caller keeps the house width
+ * for that layer: a lighter road is a preference, and a style that does not
+ * validate is not a style.
+ */
+export function scaleWidth(
   width: unknown,
   factor: number,
-): number | ExpressionSpecification {
+): number | ExpressionSpecification | null {
   if (typeof width === 'number') return width * factor;
-  const expression = width as ExpressionSpecification | undefined;
-  if (!Array.isArray(expression)) return 1;
-  return ['*', expression, factor] as unknown as ExpressionSpecification;
+  if (!Array.isArray(width)) return null;
+  const [operator] = width;
+  if (operator !== 'interpolate' && operator !== 'step') return null;
+  // interpolate: [interpolate, curve, input, stop, output, stop, output, …]
+  //              outputs begin at index 4.
+  // step:        [step, input, base, stop, output, stop, output, …]
+  //              the base is index 2, outputs begin at index 4.
+  const scaled = [...width] as unknown[];
+  const scaleAt = (index: number): boolean => {
+    const value = scaled[index];
+    if (typeof value === 'number') {
+      scaled[index] = value * factor;
+      return true;
+    }
+    return false;
+  };
+  if (operator === 'step' && !scaleAt(2)) return null;
+  for (let index = 4; index < scaled.length; index += 2)
+    if (!scaleAt(index)) return null;
+  if (scaled.length < 6) return null;
+  return scaled as unknown as ExpressionSpecification;
 }
 
 /**
@@ -96,9 +128,8 @@ export function withRoadWeight(
     if (layer.type !== 'line' || !layer.id.startsWith('roads')) return layer;
     const width = layer.paint?.['line-width'];
     if (width === undefined) return layer;
-    return {
-      ...layer,
-      paint: { ...layer.paint, 'line-width': scaled(width, factor) },
-    };
+    const next = scaleWidth(width, factor);
+    if (next === null) return layer;
+    return { ...layer, paint: { ...layer.paint, 'line-width': next } };
   });
 }

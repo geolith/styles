@@ -3,7 +3,12 @@ import type { Flavor } from '@protomaps/basemaps';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { withDensity, withRoadWeight } from './density';
-import { LABEL_SOURCE, englishLabelLayers, englishOnly, labelData } from './english';
+import {
+  LABEL_SOURCE,
+  englishLabelLayers,
+  englishOnly,
+  labelData,
+} from './english';
 import type { LabelPoint } from './english';
 import { registerLanguagePairs } from './language';
 import { countryLine, englishOceans, laterWaterLabels } from './labels';
@@ -11,17 +16,16 @@ import type { BaseName, StyleRecord } from './record';
 import { DEFAULT_RECORD, SCHEMA_VERSION } from './record';
 import {
   API_ORIGIN,
-  PRODUCTION_ASSETS,
   PRODUCTION_TILEJSON,
   PLACEHOLDER_KEY,
   SOURCE,
   tileSource,
 } from './source';
 import type { TileSourceOptions } from './source';
-import { themeOf } from './theme';
+import { COUNTRY_WIDTH, themeOf } from './theme';
 import type { Theme } from './theme';
 import { soiBoundaries } from './india';
-import { withFallbacks } from './tile-fallbacks';
+import { withFallbacks, withoutPositionedGlyphs } from './tile-fallbacks';
 import type { FontOptions } from './tile-fallbacks';
 
 /** Where the tiles come from, and the few things a page supplies itself. */
@@ -60,17 +64,28 @@ export function flavourOf(record: StyleRecord): Flavor {
   return { ...base, ...record.flavour } as Flavor;
 }
 
-/** The theme a record draws with: the house theme of the base, then the record. */
+/**
+ * The theme a record draws with: the house theme of the base, then the record's
+ * colours.
+ *
+ * A record names a country line **colour**; the width and the opacity are the
+ * house ramp's, from this module. That is the one place a published style
+ * cannot reach: India's border is drawn at the house weight whatever a record,
+ * a form or a model says.
+ */
 export function themeFor(record: StyleRecord): Theme {
   const house = themeOf(record.base);
   const override = record.theme;
   if (override === undefined) return house;
+  const color = override.countryLine;
   return {
     base: house.base,
     countryLine:
-      override.countryLine !== undefined
-        ? override.countryLine
-        : house.countryLine,
+      color === undefined
+        ? house.countryLine
+        : color === null
+          ? null
+          : { color: color.color, width: COUNTRY_WIDTH },
     countryInk: override.countryInk ?? house.countryInk,
     oceanInk: override.oceanInk ?? house.oceanInk,
     halo: override.halo ?? house.halo,
@@ -101,6 +116,10 @@ export function buildLayers(
     lang,
   }) as unknown as LayerSpecification[];
   let out = withFallbacks(flavor, options.fonts) as LayerSpecification[];
+  // The tiles carry `name` and `name:<lang>`, never the Protomaps `pgf:`
+  // positioned-glyph runs: a Devanagari style that kept those reads would draw
+  // no Hindi, Nepali or Marathi label at all.
+  out = withoutPositionedGlyphs(out) as LayerSpecification[];
   out = soiBoundaries(out);
   out = countryLine(out, theme);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
@@ -117,7 +136,7 @@ export function spriteUrl(base: BaseName, assets: string): string {
   return `${assets.replace(/\/$/, '')}/basemap/sprites/v4/${spriteName(base)}`;
 }
 
-/** The sprite the hosted API serves for a base, once the gateway route is live. */
+/** The sprite the hosted API serves for a base: `GET /v1/sprites/<name>[@2x].{json,png}`. */
 export function hostedSprite(base: BaseName): string {
   return `${API_ORIGIN}/v1/sprites/${spriteName(base)}`;
 }
@@ -133,11 +152,11 @@ export function glyphUrl(assets: string): string {
 }
 
 /**
- * The glyph URL the hosted API serves, once the gateway route is live.
+ * The glyph URL the hosted API serves: `GET /v1/fonts/{fontstack}/{range}.pbf`.
  *
- * The default of a published style is still a site's own `/basemap` files: the
- * API route answers 404 until the gateway serves it, and a style whose glyphs
- * 404 draws no label at all.
+ * The default of every style. It answers with `Access-Control-Allow-Origin: *`,
+ * which a page on another origin needs: the `/basemap` files a site serves to
+ * itself send no such header, so a customer's map drew no label at all.
  */
 export function hostedGlyphUrl(): string {
   return `${API_ORIGIN}/v1/fonts/{fontstack}/{range}.pbf`;
@@ -168,12 +187,12 @@ export function buildStyle(
     glyphs:
       options.glyphs ??
       (options.assets === undefined
-        ? glyphUrl(PRODUCTION_ASSETS)
+        ? hostedGlyphUrl()
         : glyphUrl(options.assets)),
     sprite:
       options.sprite ??
       (options.assets === undefined
-        ? spriteUrl(base, PRODUCTION_ASSETS)
+        ? hostedSprite(base)
         : spriteUrl(base, options.assets)),
     sources: {
       [SOURCE]: source,

@@ -1,6 +1,6 @@
 {
   "name": "@geolith/styles",
-  "version": "0.1.0",
+  "version": "0.1.0-pre.4",
   "private": false,
   "description": "Base map styles for geolith's Protomaps-schema tiles: light and dark, 50 label languages, India as the Survey of India map",
   "keywords": [
@@ -56,18 +56,21 @@
     "test:dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@protomaps/basemaps": "^5.7.2"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@maplibre/maplibre-gl-style-spec": "^27.2.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "husky": "^9.1.7",
     "is-ci": "^4.1.0",
     "lint-staged": "^17.7.0",
     "maplibre-gl": "^6.21.0",
+    "pixelmatch": "^8.0.0",
+    "pmtiles": "^4.5.0",
+    "pngjs": "^7.0.0",
     "typescript": "^6.0.3",
     "vite-plus": "catalog:"
   },

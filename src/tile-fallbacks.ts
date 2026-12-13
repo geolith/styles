@@ -30,6 +30,44 @@ export interface FontOptions {
   readonly devanagari?: string | null;
 }
 
+/** The prefix Protomaps puts on a positioned-glyph attribute: `pgf:name:hi`. */
+const PGF = 'pgf:';
+
+/**
+ * Every layer with the Protomaps `pgf:` reads pointed at the plain attributes.
+ *
+ * `@protomaps/basemaps` reads `pgf:name` and `pgf:name:<lang>` for Devanagari
+ * text — pre-shaped, positioned glyph runs from a font bundle geolith does not
+ * build. geolith's tiles carry `name` and `name:<lang>`, so a style that kept
+ * the `pgf:` reads draws **no** Hindi, Nepali or Marathi label at all: the
+ * `coalesce` finds neither field and the fallback is empty. MapLibre GL JS 6.15
+ * and later shape Devanagari with the browser's own fonts, so the plain name is
+ * the right field for every one of the 50 languages.
+ */
+export function withoutPositionedGlyphs(layers: readonly unknown[]): unknown[] {
+  function walk(value: unknown): unknown {
+    if (typeof value === 'string' && value.startsWith(PGF))
+      return value.slice(PGF.length);
+    if (Array.isArray(value)) {
+      const [operator, name] = value;
+      if (
+        value.length === 2 &&
+        operator === 'get' &&
+        typeof name === 'string' &&
+        name.startsWith(PGF)
+      )
+        return ['get', name.slice(PGF.length)];
+      return value.map(walk);
+    }
+    if (typeof value === 'object' && value !== null)
+      return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, walk(item)]),
+      );
+    return value;
+  }
+  return walk(layers) as unknown[];
+}
+
 /**
  * Every layer with the tile fallbacks applied and the Devanagari stack
  * resolved.

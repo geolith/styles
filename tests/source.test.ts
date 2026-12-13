@@ -65,9 +65,7 @@ describe('a source that names its own tiles', () => {
       tiles: ['https://example.test/t/{z}/{x}/{y}.mvt'],
       key: 'gc_pk_abc',
     });
-    expect(JSON.stringify(published.source)).toContain(
-      'api_key=gc_pk_abc',
-    );
+    expect(JSON.stringify(published.source)).toContain('api_key=gc_pk_abc');
     const secret = tileSource({
       tiles: ['https://example.test/t/{z}/{x}/{y}.mvt'],
       key: 'gc_sk_abc',
