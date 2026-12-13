@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
 // it with `pnpm test:render`.
 export default defineConfig({
   testDir: 'tests/render',
-  testMatch: '*.spec.mjs',
+  testMatch: '*.spec.js',
   timeout: 180_000,
   workers: 1,
   reporter: 'list',

@@ -1,7 +1,7 @@
 // Draw every base style the package builds next to the style it replaces, at
 // three places and three zooms, and count the pixels that differ.
 //
-//   node scripts/render-compare.mjs --out <dir> [--cache <dir>] [--only <variant>] [--drop <layer id>]
+//   node scripts/render-compare.js --out <dir> [--cache <dir>] [--only <variant>] [--drop <layer id>]
 //
 // `--drop` removes one layer from BOTH sides before drawing: it is how a
 // difference is shown to be confined to that layer.
@@ -15,7 +15,7 @@
 // ocean names, the country line).
 //
 // Both sides are drawn over the same tiles, fonts and sprites, so only the
-// layers differ. See tests/render/harness.mjs.
+// layers differ. See tests/render/harness.js.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
@@ -23,8 +23,8 @@ import {
   ZOOMS,
   compare,
   startHarness,
-} from '../tests/render/harness.mjs';
-import { variants } from '../tests/render/variants.mjs';
+} from '../tests/render/harness.js';
+import { variants } from '../tests/render/variants.js';
 
 const say = (line) => process.stdout.write(`${line}\n`);
 const arg = (name) => {
@@ -34,7 +34,7 @@ const arg = (name) => {
 const out = arg('--out');
 if (out === undefined) {
   console.error(
-    'usage: render-compare.mjs --out <dir> [--cache <dir>] [--only <variant>] [--drop <layer id>]',
+    'usage: render-compare.js --out <dir> [--cache <dir>] [--only <variant>] [--drop <layer id>]',
   );
   process.exit(2);
 }

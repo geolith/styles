@@ -61,7 +61,7 @@ describe('the languages the tiles carry', () => {
     // The library's own list has the 41, so `en` is known without us; the nine
     // are what `registerLanguagePairs` adds (the tests above ran it, so the
     // pre-registration state of the nine is asserted in a fresh process by
-    // `scripts/check-dist.mjs`, which imports the built module first).
+    // `scripts/check-dist.js`, which imports the built module first).
     expect(knownToLibrary('en')).toBe(true);
     expect(knownToLibrary('zh-Hant')).toBe(true);
   });
