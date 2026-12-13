@@ -37,6 +37,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./maplibre": {
+      "types": "./dist/maplibre.d.ts",
+      "import": "./dist/maplibre.js"
+    },
     "./light.json": "./dist/light.json",
     "./dark.json": "./dist/dark.json",
     "./style-record.schema.json": "./dist/style-record.schema.json"

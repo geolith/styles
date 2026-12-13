@@ -7,7 +7,7 @@ export default defineConfig({
     exclude: ['tests/render/**'],
   },
   pack: {
-    entry: ['src/index.ts'],
+    entry: ['src/index.ts', 'src/maplibre.ts'],
     format: ['esm'],
     platform: 'neutral',
     sourcemap: true,

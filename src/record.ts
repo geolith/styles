@@ -1,6 +1,7 @@
 import type { Flavor } from '@protomaps/basemaps';
 
 import type { Density, RoadWeight } from './density';
+import { BASES } from './bases';
 import { LANGUAGE_CODES } from './language';
 import type { BaseName } from './theme';
 
@@ -60,14 +61,7 @@ export interface RecordTheme {
   readonly countryLine?: { readonly color: string } | null;
 }
 
-/** The Protomaps flavours a record may build on, in the order the console lists them. */
-export const BASES: readonly BaseName[] = [
-  'light',
-  'dark',
-  'white',
-  'grayscale',
-  'black',
-];
+export { BASES } from './bases';
 
 /** The record version this package writes. */
 export const SCHEMA_VERSION = 1;
