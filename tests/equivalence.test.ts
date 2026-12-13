@@ -26,7 +26,7 @@ const SITES: readonly {
 }[] = [
   {
     name: 'console',
-    record: (base) => ({ schemaVersion: 1, base }),
+    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
     options: () => ({ oceans: 'english', lakes: 'regional' }),
   },
   {
@@ -36,12 +36,17 @@ const SITES: readonly {
     // line's colour and weight, which the C1 rule moved into code — and the
     // comparison below leaves that layer out on purpose.
     name: 'viewer',
-    record: (base) => ({ schemaVersion: 1, base }),
+    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
     options: () => ({ oceans: 'tile', lakes: 'tile' }),
   },
   {
     name: 'marketing-en',
-    record: (base) => ({ schemaVersion: 1, base, labels: 'english' }),
+    record: (base) => ({
+      schemaVersion: 1,
+      base,
+      labels: 'english',
+      labelNames: 'with-local',
+    }),
     options: () => ({ oceans: 'tile', lakes: 'tile' }),
   },
 ];

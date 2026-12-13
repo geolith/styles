@@ -15,6 +15,8 @@ import type { StyleRecord } from '../src/index';
 const record = (extra: Partial<StyleRecord> = {}): StyleRecord => ({
   schemaVersion: SCHEMA_VERSION,
   base: 'light',
+  // The house record's own choice: a plain record would draw one name per label.
+  labelNames: 'with-local',
   ...extra,
 });
 

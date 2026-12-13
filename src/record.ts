@@ -30,6 +30,13 @@ export interface StyleRecord {
   readonly lang?: string;
   /** `tile` reads the tiles' own country and ocean names. */
   readonly labels?: 'tile' | 'english';
+  /**
+   * `single` draws one name per place label: the chosen language's, or the
+   * place's local name where the language has none. `with-local` also draws the
+   * local name under it when its script differs ("मुंबई" over "Mumbai"), which
+   * is what the Protomaps style draws. Default `single`.
+   */
+  readonly labelNames?: 'single' | 'with-local';
   readonly density?: Density;
   readonly roadWeight?: RoadWeight;
   /** What the user calls the style. Not drawn anywhere. */
@@ -71,6 +78,7 @@ export const DEFAULT_RECORD: StyleRecord = {
   base: 'light',
   lang: 'en',
   labels: 'tile',
+  labelNames: 'single',
   density: { pois: 'all', labels: 'normal' },
   roadWeight: 'normal',
 };
@@ -130,6 +138,7 @@ export const styleRecordSchema = {
     },
     lang: { type: 'string', enum: [...LANGUAGE_CODES] },
     labels: { type: 'string', enum: ['tile', 'english'] },
+    labelNames: { type: 'string', enum: ['single', 'with-local'] },
     density: {
       type: 'object',
       additionalProperties: false,

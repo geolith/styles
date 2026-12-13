@@ -143,7 +143,7 @@ describe('the ground over the tiles', () => {
   it('keeps the Devanagari stack when the caller ships that atlas', () => {
     const text = JSON.stringify(
       buildLayers(
-        { schemaVersion: 1, base: 'light' },
+        { schemaVersion: 1, base: 'light', labelNames: 'with-local' },
         { fonts: { devanagari: null } },
       ),
     );

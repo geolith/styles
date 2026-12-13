@@ -15,7 +15,12 @@ import { buildLayers } from '../src/style';
 
 /** The label expression the style draws a place's name with. */
 function placeLabel(lang: string | undefined): string {
-  const layers = buildLayers({ schemaVersion: 1, base: 'light', lang });
+  const layers = buildLayers({
+    schemaVersion: 1,
+    base: 'light',
+    lang,
+    labelNames: 'with-local', // the script pairs live in the two-line label
+  });
   const layer = layers.find((one) => one.id === 'places_locality');
   expect(layer).toBeDefined();
   const layout = layer?.layout as Record<string, unknown> | undefined;
