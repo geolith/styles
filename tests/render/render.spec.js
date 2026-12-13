@@ -23,8 +23,8 @@
 // `.cache/`; later runs read the disk. Run it with `pnpm test:render`.
 import { test, expect } from '@playwright/test';
 
-import { PLACES, ZOOMS, compare, startHarness } from './harness.mjs';
-import { variants } from './variants.mjs';
+import { PLACES, ZOOMS, compare, startHarness } from './harness.js';
+import { variants } from './variants.js';
 
 /** The renderer's own flicker, out of 480,000 pixels a render. */
 const NOISE_PIXELS = 4;

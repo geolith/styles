@@ -44,8 +44,8 @@
     "access": "public"
   },
   "scripts": {
-    "prepare": "vp pack && node scripts/emit-styles.mjs && node scripts/check-dist.mjs && (is-ci || husky)",
-    "build": "vp pack && node scripts/emit-styles.mjs && node scripts/check-dist.mjs",
+    "prepare": "vp pack && node scripts/emit-styles.js && node scripts/check-dist.js && (is-ci || husky)",
+    "build": "vp pack && node scripts/emit-styles.js && node scripts/check-dist.js",
     "test": "vp test run",
     "test:render": "playwright test",
     "lint": "vp lint",
@@ -53,7 +53,7 @@
     "format:check": "vp fmt --check",
     "format:fix": "vp fmt --write",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:dist": "node scripts/check-dist.mjs"
+    "test:dist": "node scripts/check-dist.js"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-style-spec": "^27.2.0",
