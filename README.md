@@ -152,6 +152,36 @@ numbers and the issue text for the engine are in the workspace's
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.
 
+## Releasing
+
+release-please owns the version, the tag and the GitHub release: nobody cuts a
+tag by hand. After a change merges to `main`, release-please keeps one release PR
+open (`chore(main): release 0.1.0-pre.N`). To release:
+
+1. Read its diff: the changelog must list the changes you mean to ship.
+2. Merge it through `research/bin/pr-merge <number>`, run from a checkout of
+   **a local branch with a house name at the PR's head**. release-please's own
+   branch (`release-please--branches--main--components--styles`) cannot be renamed
+   and does not match `<type>/<kebab-case>`, which `pr-check` enforces on the
+   local branch, so create the alias and run the gate on it:
+
+   ```
+   git fetch origin
+   git worktree add .worktrees/release -b chore/release-pre-N \
+     origin/release-please--branches--main--components--styles
+   cd .worktrees/release && pnpm install --frozen-lockfile
+   ~/dev/personal/map/geolith/research/bin/pr-merge <number>
+   ```
+
+   It is the same commit and the full gate (signatures, commitlint, format, lint,
+   typecheck, tests); only the local name differs. Never merge it by hand.
+
+3. The `tarball` job of `release-please.yml` attaches `geolith-styles-<version>.tgz`
+   and its `.sha256` to the GitHub pre-release. A site pins that URL in its
+   catalog, with the integrity hash its lockfile records.
+4. The `publish` job (npm) runs only when the repository variable `NPM_PUBLISH` is
+   `'true'`. It is unset: **publishing to npm waits for the owner's word.**
+
 ## Dependencies
 
 Dependencies move by one hand-made sweep, **`chore(deps): every dependency on
