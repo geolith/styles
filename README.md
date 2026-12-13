@@ -121,6 +121,58 @@ Fonts and sprites come from `https://api.geolith.app/v1/fonts` and `/v1/sprites`
 no key, they answer any origin, and they are not counted. To serve them yourself, pass
 `assets: 'https://your.site'`, the origin that holds `/basemap/fonts` and `/basemap/sprites`.
 
+## The `geolith://` helper
+
+`@geolith/styles/maplibre` registers a `geolith://` scheme with MapLibre, so a style is
+an address rather than a URL: the helper resolves it against geolith's API and sends your
+key in the `Authorization` header, never in a URL. Register the scheme once, with the same
+MapLibre module your map uses, then name an address as the style.
+
+From npm, with a bundler:
+
+```bash
+npm install @geolith/styles maplibre-gl
+```
+
+```ts
+import * as maplibregl from 'maplibre-gl';
+import { geolith } from '@geolith/styles/maplibre';
+
+geolith.use(maplibregl, { accessToken: 'gc_pk_…' }); // a publishable key
+new maplibregl.Map({ container: 'map', style: 'geolith://styles/house/light' });
+```
+
+Without a bundler, serve MapLibre's ESM build and this package's `dist` files, and map
+the two names in the page:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "maplibre-gl": "/vendor/maplibre-gl/maplibre-gl.mjs",
+      "@geolith/styles/maplibre": "/vendor/geolith-styles/maplibre.js"
+    }
+  }
+</script>
+<script type="module">
+  import * as maplibregl from 'maplibre-gl';
+  import { geolith } from '@geolith/styles/maplibre';
+
+  geolith.use(maplibregl, { accessToken: 'gc_pk_…' });
+  new maplibregl.Map({
+    container: 'map',
+    style: 'geolith://styles/house/light',
+  });
+</script>
+```
+
+The key is the access token. It goes on every request to geolith's API for the style,
+the TileJSON and the tiles; a secret key (`gc_sk_…`) is refused in a page before any
+request. An address is `geolith://styles/<id>[@<version>]`, `geolith://styles/house/<base>`
+with an optional `?lang=<code>` and `?labels=tile|english`, `geolith://tiles/<set>.json`,
+or a tile as `geolith://tiles/<set>/<z>/<x>/<y>.mvt`. `docs/geolith-addresses.md` is the
+full grammar.
+
 ## India
 
 India is always drawn as the Survey of India map. The tiles carry the Survey of India outline
