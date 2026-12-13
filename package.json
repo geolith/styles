@@ -1,6 +1,6 @@
 {
   "name": "@geolith/styles",
-  "version": "0.1.0-pre.4",
+  "version": "0.1.0-pre.5",
   "private": false,
   "description": "Base map styles for geolith's Protomaps-schema tiles: light and dark, 50 label languages, India as the Survey of India map",
   "keywords": [
