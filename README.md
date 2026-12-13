@@ -184,10 +184,10 @@ open (`chore(main): release 0.1.0-pre.N`). To release:
 
 ## Dependencies
 
-Dependencies move by one hand-made sweep, **`chore(deps): every dependency on
-its latest release`**: monthly, and at once on any advisory. There are no
-Dependabot version-update PRs; GitHub's security alerts stay on, and an advisory
-is fixed by a hand PR.
+Dependabot version updates stay on: its pull requests are the signal for a
+dependency sweep, **`chore(deps): every dependency on its latest release`**,
+which runs at once on any advisory and may supersede and close them. GitHub's
+security alerts stay on, and an advisory is fixed by a hand PR.
 
 ## Licence
 

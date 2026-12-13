@@ -54,13 +54,11 @@ merged with a merge commit.
 
 ## Dependencies
 
-Dependencies move by one hand-made sweep, not by bot PRs: **`chore(deps): every
-dependency on its latest release`**, monthly, and at once on any advisory. There
-is no `.github/dependabot.yml`, because the house gate refuses a
-`dependabot/...` branch, a capitalised title and a long commit body, so a bot's
-version-update PR could never be merged as it arrived. GitHub's security alerts
-stay on; an advisory is fixed by a hand PR, not an automated one. This overrides
-the house checklist's `dependabot.yml` line for this repo.
+Dependabot version updates stay on in every repository: its pull requests are
+the signal for a dependency sweep, and a sweep PR may supersede and close them.
+The sweep is **`chore(deps): every dependency on its latest release`**, run at
+once on any advisory. GitHub's security alerts stay on too; an advisory is fixed
+by a hand PR.
 
 ## Where the facts live
 
