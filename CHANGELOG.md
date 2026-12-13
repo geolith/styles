@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.0](https://github.com/geolith/styles/compare/v0.1.0...v0.2.0) (2026-12-13)
+
+
+### Features
+
+* **maplibre:** geolith:// addresses for MapLibre, accessToken, shipped in 0.2.0 ([7f941bf](https://github.com/geolith/styles/commit/7f941bfc304ade007c265fb72299b9e529b8c845))
+
+
+### Bug Fixes
+
+* **package:** node10 resolves every subpath, and attw runs the esm-only profile ([d6d0872](https://github.com/geolith/styles/commit/d6d08721b506bb719e39a78de73a61a3c2729525))
+* **package:** node10 resolves every subpath, and attw runs the esm-only profile ([2701900](https://github.com/geolith/styles/commit/27019007a49c7a14892099c1d347194690252faf))
+
+
+### Documentation
+
+* **readme:** the geolith:// helper's usage, with and without a bundler ([a419765](https://github.com/geolith/styles/commit/a419765d9f02e082637aff3329779db57fdb19bd))
+* **readme:** the geolith:// helper's usage, with and without a bundler ([55cce2c](https://github.com/geolith/styles/commit/55cce2cf93e55018588080f8924fc6e5dd01e07a))
+
+
+### Miscellaneous
+
+* the geolith:// helper ships in 0.2.0, not before ([cf8ccdf](https://github.com/geolith/styles/commit/cf8ccdf8ba359233826828f40f01d01bf41290f9))
+
 ## [0.1.0](https://github.com/geolith/styles/compare/v0.1.0-pre.5...v0.1.0) (2026-12-13)
 
 First public release of `@geolith/styles`: five base styles (`light`, `dark`, `white`,
