@@ -62,6 +62,72 @@ version-update PR could never be merged as it arrived. GitHub's security alerts
 stay on; an advisory is fixed by a hand PR, not an automated one. This overrides
 the house checklist's `dependabot.yml` line for this repo.
 
+## Development notes
+
+```bash
+pnpm install
+pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
+```
+
+### Gates
+
+| Command                                | Exit | Note                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                            | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                    |
+| `pnpm format`                          | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                        |
+| `pnpm typecheck`                       | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                 |
+| `pnpm test`                            | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                               |
+| `pnpm build`                           | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
+| `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                              |
+| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                         |
+
+**A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
+aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB
+arena), and this repo carried a per-file lint script and a named skip. The cause
+was one line: `expect(...)` applied to a value typed as MapLibre's paint-property
+union, whose `ExpressionSpecification` is a huge recursive type. Reading the colour
+through a minimal local type (`{ paint?: Record<string, unknown> }`) fixed it, and
+the whole repo now lints in one process. Keep layer paint values out of `expect` in
+the tests; compare strings, or read them as `unknown`.
+
+What a customer pays for the public types was measured with
+`tsc --extendedDiagnostics` on a five-line file that imports `buildStyle`,
+`validate` and `StyleRecord` and calls both: **2 instantiations, 0.08 s check time,
+66 MB**. Nothing in the exported types needs to be made opaque. The bisect and the issue text for the engine are kept with the owner's notes.
+
+`pnpm test:render` draws each base style in a headless browser and compares it
+with the style the sites shipped before this package; see `tests/render`.
+
+## Releasing
+
+release-please owns the version, the tag and the GitHub release: nobody cuts a
+tag by hand. After a change merges to `main`, release-please keeps one release PR
+open (`chore(main): release X.Y.Z`). To release:
+
+1. Read its diff: the changelog must list the changes you mean to ship.
+2. Merge it through the house `pr-merge` tool (`pr-merge <number>`), run from a checkout of
+   **a local branch with a house name at the PR's head**. release-please's own
+   branch (`release-please--branches--main--components--styles`) cannot be renamed
+   and does not match `<type>/<kebab-case>`, which `pr-check` enforces on the
+   local branch, so create the alias and run the gate on it:
+
+   ```
+   git fetch origin
+   git worktree add .worktrees/release -b chore/release-X-Y-Z \
+     origin/release-please--branches--main--components--styles
+   cd .worktrees/release && pnpm install --frozen-lockfile
+   pr-merge <number>   # the house merge tool, from this worktree
+   ```
+
+   It is the same commit and the full gate (signatures, commitlint, format, lint,
+   typecheck, tests); only the local name differs. Never merge it by hand.
+
+3. The `tarball` job of `release-please.yml` attaches `geolith-styles-<version>.tgz`
+   and its `.sha256` to the GitHub pre-release. A site pins that URL in its
+   catalog, with the integrity hash its lockfile records.
+4. The `publish` job (npm) runs only when the repository variable `NPM_PUBLISH` is
+   `'true'`. It is unset: **publishing to npm waits for the owner's word.**
+
 ## Where the facts live
 
 | Question                              | File                    |

@@ -1,0 +1,24 @@
+@geolith/styles
+Copyright 2026 Vinayak Kulkarni and the geolith contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It depends on, and does not copy the code of:
+
+  @protomaps/basemaps (https://github.com/protomaps/basemaps)
+    BSD-3-Clause. Copyright 2019-2023 Protomaps LLC, Kelso Cartography.
+
+The styles it builds draw the Protomaps basemap design and tile schema:
+
+  The visual design of the Protomaps basemap styles, by Geraldine Sarmiento for
+  Protomaps LLC, CC0 1.0.
+  The tile schema, adapted from Tilezen (https://github.com/tilezen/vector-datasource).
+
+A style names, and does not contain:
+
+  Icons (sprites): tangrams/icons, MIT. Copyright (c) 2015-2018 Mapzen,
+    Copyright (c) 2019 Linux Foundation.
+  Fonts (glyphs): Noto Sans, SIL Open Font License 1.1.
+
+The data the tiles carry: (c) OpenStreetMap contributors (ODbL), Overture Maps
+Foundation. Keep the map's attribution control on.

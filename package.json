@@ -25,7 +25,8 @@
     "url": "git+https://github.com/geolith/styles.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "type": "module",
   "main": "./dist/index.js",
