@@ -92,15 +92,29 @@ describe('the ready documents', () => {
     }
   });
 
-  it('carry the fonts and sprites the sites serve today', () => {
-    // The API's own /v1/fonts and /v1/sprites routes do not exist yet, and a
-    // style whose glyphs 404 draws no label at all, so the default stays on the
-    // files geolith.app serves until that route is deployed.
-    expect(light.glyphs).toBe(
-      'https://geolith.app/basemap/fonts/{fontstack}/{range}.pbf',
+  it('load their fonts and sprites from the API, which any origin may read', () => {
+    // geolith.app/basemap sends no Access-Control-Allow-Origin, so a page on
+    // another origin drew no label from it. The API routes do.
+    for (const document of [light, dark])
+      expect(document.glyphs).toBe(
+        'https://api.geolith.app/v1/fonts/{fontstack}/{range}.pbf',
+      );
+    expect(light.sprite).toBe('https://api.geolith.app/v1/sprites/light');
+    expect(dark.sprite).toBe('https://api.geolith.app/v1/sprites/dark');
+  });
+
+  it('keep a site-served sprite when the caller names the origin', () => {
+    const style = buildStyle(
+      { schemaVersion: 1, base: 'light' },
+      {
+        source: { tilejson: 'https://api.geolith.app/v1/tiles/planet.json' },
+        assets: 'https://example.org',
+      },
     );
-    expect(light.sprite).toBe('https://geolith.app/basemap/sprites/v4/light');
-    expect(dark.sprite).toBe('https://geolith.app/basemap/sprites/v4/dark');
+    expect(style.glyphs).toBe(
+      'https://example.org/basemap/fonts/{fontstack}/{range}.pbf',
+    );
+    expect(style.sprite).toBe('https://example.org/basemap/sprites/v4/light');
   });
 });
 

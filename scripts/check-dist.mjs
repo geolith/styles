@@ -86,6 +86,70 @@ if (schema.properties.base.enum.length !== 5) failures.push('schema: bases');
 if (schema.properties.lang.enum.length !== 50)
   failures.push('schema: languages');
 
+// The default glyph and sprite URLs must answer a page on another origin: a
+// style whose glyphs carry no `Access-Control-Allow-Origin` draws no label on a
+// customer's site, which is the defect that put the fonts on the API. This is a
+// network check, so it needs the network; `--skip-network` skips it and says so.
+const skipNetwork = process.argv.includes('--skip-network');
+if (skipNetwork) {
+  console.log(
+    'SKIPPED: the network check of the default glyph and sprite URLs (--skip-network)',
+  );
+} else {
+  const FOREIGN = { Origin: 'https://example.com' };
+  const reach = async (label, url, type) => {
+    let response;
+    try {
+      response = await fetch(url, { headers: FOREIGN });
+    } catch (error) {
+      failures.push(`${label}: ${url} did not answer (${error.message})`);
+      return;
+    }
+    if (response.status !== 200)
+      failures.push(`${label}: ${url} answered ${response.status}`);
+    if (response.headers.get('access-control-allow-origin') !== '*')
+      failures.push(`${label}: ${url} sends no Access-Control-Allow-Origin: *`);
+    if (!(response.headers.get('content-type') ?? '').startsWith(type))
+      failures.push(
+        `${label}: ${url} is ${response.headers.get('content-type')}, not ${type}`,
+      );
+  };
+  const probes = [];
+  for (const [name, style] of Object.entries(styles.STYLES)) {
+    // One range from every font stack the layers draw with.
+    const stacks = new Set(
+      JSON.stringify(style.layers)
+        .match(/"text-font":\[(?:"[^"]+",?)+\]/g)
+        ?.flatMap((match) =>
+          [...match.matchAll(/"([^"]+)"/g)].slice(1).map((m) => m[1]),
+        ) ?? [],
+    );
+    for (const stack of stacks)
+      probes.push(
+        reach(
+          `${name} glyphs`,
+          style.glyphs
+            .replace('{fontstack}', encodeURIComponent(stack))
+            .replace('{range}', '0-255'),
+          'application/x-protobuf',
+        ),
+      );
+    probes.push(
+      reach(`${name} sprite json`, `${style.sprite}.json`, 'application/json'),
+      reach(`${name} sprite png`, `${style.sprite}.png`, 'image/png'),
+      reach(
+        `${name} sprite @2x`,
+        `${style.sprite}@2x.json`,
+        'application/json',
+      ),
+    );
+  }
+  await Promise.all(probes);
+  console.log(
+    `network ok: ${probes.length} default asset URLs answer a foreign origin`,
+  );
+}
+
 if (failures.length > 0) {
   console.error('the built package does not draw:');
   for (const failure of failures) console.error(`  ${failure}`);

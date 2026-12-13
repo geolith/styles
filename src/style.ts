@@ -16,7 +16,6 @@ import type { BaseName, StyleRecord } from './record';
 import { DEFAULT_RECORD, SCHEMA_VERSION } from './record';
 import {
   API_ORIGIN,
-  PRODUCTION_ASSETS,
   PRODUCTION_TILEJSON,
   PLACEHOLDER_KEY,
   SOURCE,
@@ -137,7 +136,7 @@ export function spriteUrl(base: BaseName, assets: string): string {
   return `${assets.replace(/\/$/, '')}/basemap/sprites/v4/${spriteName(base)}`;
 }
 
-/** The sprite the hosted API serves for a base, once the gateway route is live. */
+/** The sprite the hosted API serves for a base: `GET /v1/sprites/<name>[@2x].{json,png}`. */
 export function hostedSprite(base: BaseName): string {
   return `${API_ORIGIN}/v1/sprites/${spriteName(base)}`;
 }
@@ -153,11 +152,11 @@ export function glyphUrl(assets: string): string {
 }
 
 /**
- * The glyph URL the hosted API serves, once the gateway route is live.
+ * The glyph URL the hosted API serves: `GET /v1/fonts/{fontstack}/{range}.pbf`.
  *
- * The default of a published style is still a site's own `/basemap` files: the
- * API route answers 404 until the gateway serves it, and a style whose glyphs
- * 404 draws no label at all.
+ * The default of every style. It answers with `Access-Control-Allow-Origin: *`,
+ * which a page on another origin needs: the `/basemap` files a site serves to
+ * itself send no such header, so a customer's map drew no label at all.
  */
 export function hostedGlyphUrl(): string {
   return `${API_ORIGIN}/v1/fonts/{fontstack}/{range}.pbf`;
@@ -188,12 +187,12 @@ export function buildStyle(
     glyphs:
       options.glyphs ??
       (options.assets === undefined
-        ? glyphUrl(PRODUCTION_ASSETS)
+        ? hostedGlyphUrl()
         : glyphUrl(options.assets)),
     sprite:
       options.sprite ??
       (options.assets === undefined
-        ? spriteUrl(base, PRODUCTION_ASSETS)
+        ? hostedSprite(base)
         : spriteUrl(base, options.assets)),
     sources: {
       [SOURCE]: source,
