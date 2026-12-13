@@ -285,10 +285,12 @@ function colourOutputs(
         outputs.push(expression.length - 1);
       return { indexes: outputs, literal: false };
     }
-    // [case, condition, output, …, default]
+    // [case, condition, output, …, default]: an even length, so the default is
+    // the last element and sits at an odd index the even filter never reaches.
     case 'case': {
       const outputs = all.filter((index) => index >= 2 && index % 2 === 0);
-      if (expression.length % 2 === 1) outputs.push(expression.length - 1);
+      const last = expression.length - 1;
+      if (!outputs.includes(last)) outputs.push(last);
       return { indexes: outputs, literal: false };
     }
     // [step, input, output, stop, output, …]

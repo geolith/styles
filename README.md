@@ -113,6 +113,16 @@ SKIP by `scripts/lint-tests.mjs`. That file is typechecked by `pnpm typecheck`
 and run by `pnpm test`; its lint coverage is the gap, and it is stated here
 rather than hidden.
 
+**The skip is the linter's, not the package's.** What a customer pays for the
+public types was measured with `tsc --extendedDiagnostics` on a five-line file
+that imports `buildStyle`, `validate` and `StyleRecord` and calls both:
+**2 instantiations, 0.08 s check time, 66 MB**. Nothing in the exported types
+needs to be made opaque. The abort is in `tsrs` (Vite+'s type-aware engine) on a
+test file that indexes a paint property off MapLibre's ten-member
+`LayerSpecification` union; the repro and the numbers are in the workspace's
+`research/styles-studio/tsrs-arena-repro/`, and the issue text is ready to file
+upstream once the owner agrees.
+
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.
 
