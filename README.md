@@ -58,6 +58,34 @@ const style = buildStyle({
 Every option is data. `buildLayers(options)` returns just the layers, for a
 caller that owns the rest of the document.
 
+## The style record
+
+A style is saved as a `StyleRecord`; `buildStyle(record, options)` compiles it and
+`validate(record)` checks it (it runs in a browser, a Worker or Node: no `Buffer`).
+
+| Field                 | Values                                                      | Default         | Draws                                                |
+| --------------------- | ----------------------------------------------------------- | --------------- | ---------------------------------------------------- |
+| `schemaVersion`       | `1`                                                         | required        | the record's own version                             |
+| `base`                | `light`, `dark`, `white`, `grayscale`, `black`              | required        | the Protomaps flavour                                |
+| `flavour`             | a colour per flavour key                                    | none            | colours changed on the base                          |
+| `theme`               | `countryInk`, `oceanInk`, `halo`, `countryLine: { color }`  | the base's      | the colours geolith draws over the ground            |
+| `lang`                | one of the 50 codes                                         | `en`            | the label language                                   |
+| `labels`              | `tile`, `english`                                           | `tile`          | country and ocean names                              |
+| `labelNames`          | `single`, `with-local`                                      | `single`        | one name per place label, or the local name under it |
+| `density`             | `pois`: `none`/`few`/`all`, `labels`: `low`/`normal`/`high` | `all`, `normal` | how much is drawn                                    |
+| `roadWeight`          | `thin`, `normal`, `bold`                                    | `normal`        | road widths                                          |
+| `name`, `description` | text up to 80 and 280 characters                            | none            | not drawn                                            |
+
+**`labelNames`.** With a label language chosen (say `hi`), the Protomaps style draws the
+chosen name and, under it, the place's local name when its script differs ("मुंबई" over
+"Mumbai"). `single` draws the chosen name only, and the local name where the language has
+none, so a label is never empty. `with-local` draws both, as the style always did.
+
+**Breaking for pre-release users (0.1.0-pre.5).** `single` is the new default, so a record
+that names a `lang` and no `labelNames` now draws one line where pre.4 drew two. Set
+`labelNames: 'with-local'` to keep the old look. The house records (`houseRecord(base)`,
+`light`, `dark` and their JSON) set it explicitly and draw exactly what they drew.
+
 ## The tile source, and the key
 
 A map reads a **TileJSON URL**: MapLibre takes the tile template, the zooms,
@@ -103,6 +131,7 @@ pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 | `pnpm test`                            | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                               |
 | `pnpm build`                           | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
 | `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                              |
+| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                         |
 
 **A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
 aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB

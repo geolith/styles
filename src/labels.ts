@@ -92,3 +92,34 @@ export function laterWaterLabels(
       : layer,
   );
 }
+
+/** Whether a text-field is the Protomaps two-line label: a name, a "\n", the local name. */
+function isTwoLine(field: unknown): boolean {
+  return field !== undefined && JSON.stringify(field).includes('"\\n"');
+}
+
+/**
+ * Draws one name per label, for `labelNames: 'single'`.
+ *
+ * The Protomaps style draws a place's name in the chosen language and, under
+ * it, the place's local name when its script differs. Where the chosen language
+ * has no name it draws an empty first line over the local name. This keeps the
+ * chosen language's name, and the local name where there is none, so a label is
+ * never empty and never two lines.
+ */
+export function singleNames(
+  all: LayerSpecification[],
+  lang: string,
+): LayerSpecification[] {
+  return all.map((layer): LayerSpecification => {
+    if (layer.type !== 'symbol') return layer;
+    if (!isTwoLine(layer.layout?.['text-field'])) return layer;
+    return {
+      ...layer,
+      layout: {
+        ...layer.layout,
+        'text-field': ['coalesce', ['get', `name:${lang}`], ['get', 'name']],
+      },
+    } as LayerSpecification;
+  });
+}

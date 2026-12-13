@@ -43,6 +43,14 @@ export const ALLOWED_HOSTS: readonly string[] = [
   'https://geolith.app',
 ];
 
+/**
+ * The UTF-8 size of a string. `TextEncoder` is in browsers, Workers and Node
+ * alike; `Buffer` is Node's alone, and `validate` runs in the console's page.
+ */
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
 /** The largest a compiled style may be. */
 export const MAX_STYLE_BYTES = 200 * 1024;
 
@@ -146,7 +154,7 @@ export function checkSchema(record: unknown): Problem[] {
     refuse('the record is not an object');
     return problems;
   }
-  const size = Buffer.byteLength(JSON.stringify(record), 'utf8');
+  const size = byteLength(JSON.stringify(record));
   if (size > MAX_RECORD_BYTES)
     refuse(
       `the record is ${Math.round(size / 1024)} KB (limit ${MAX_RECORD_BYTES / 1024} KB)`,
@@ -158,6 +166,7 @@ export function checkSchema(record: unknown): Problem[] {
     'theme',
     'lang',
     'labels',
+    'labelNames',
     'density',
     'roadWeight',
     'name',
@@ -184,6 +193,13 @@ export function checkSchema(record: unknown): Problem[] {
   const labels = record['labels'];
   if (labels !== undefined && labels !== 'tile' && labels !== 'english')
     refuse('labels must be "tile" or "english"');
+  const labelNames = record['labelNames'];
+  if (
+    labelNames !== undefined &&
+    labelNames !== 'single' &&
+    labelNames !== 'with-local'
+  )
+    refuse('labelNames must be "single" or "with-local"');
   const weight = record['roadWeight'];
   if (
     typeof weight !== 'undefined' &&
@@ -680,7 +696,7 @@ export function validate(
         message: `"${url}" is not a geolith host (a style may only name ${allowedHosts.join(' or ')})`,
       });
   }
-  const size = Buffer.byteLength(JSON.stringify(style), 'utf8');
+  const size = byteLength(JSON.stringify(style));
   if (size > MAX_STYLE_BYTES)
     problems.push({
       check: 'size',

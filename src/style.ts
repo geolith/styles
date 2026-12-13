@@ -11,7 +11,12 @@ import {
 } from './english';
 import type { LabelPoint } from './english';
 import { registerLanguagePairs } from './language';
-import { countryLine, englishOceans, laterWaterLabels } from './labels';
+import {
+  countryLine,
+  englishOceans,
+  laterWaterLabels,
+  singleNames,
+} from './labels';
 import type { BaseName, StyleRecord } from './record';
 import { DEFAULT_RECORD, SCHEMA_VERSION } from './record';
 import {
@@ -120,6 +125,8 @@ export function buildLayers(
   // positioned-glyph runs: a Devanagari style that kept those reads would draw
   // no Hindi, Nepali or Marathi label at all.
   out = withoutPositionedGlyphs(out) as LayerSpecification[];
+  if ((record.labelNames ?? 'single') === 'single')
+    out = singleNames(out, lang);
   out = soiBoundaries(out);
   out = countryLine(out, theme);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
@@ -218,7 +225,14 @@ export function buildStyle(
 
 /** The house record of one base, with every other field at its default. */
 export function houseRecord(base: BaseName): StyleRecord {
-  return { ...DEFAULT_RECORD, schemaVersion: SCHEMA_VERSION, base };
+  // The house styles draw the local name under the chosen one, as they always
+  // have; a record that does not say so draws one name (the new default).
+  return {
+    ...DEFAULT_RECORD,
+    schemaVersion: SCHEMA_VERSION,
+    base,
+    labelNames: 'with-local',
+  };
 }
 
 /**

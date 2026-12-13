@@ -24,17 +24,22 @@ const golden = (name) =>
 const SITES = [
   {
     name: 'console',
-    record: (base) => ({ schemaVersion: 1, base }),
+    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
     options: { oceans: 'english', lakes: 'regional' },
   },
   {
     name: 'viewer',
-    record: (base) => ({ schemaVersion: 1, base }),
+    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
     options: { oceans: 'tile', lakes: 'tile' },
   },
   {
     name: 'marketing-en',
-    record: (base) => ({ schemaVersion: 1, base, labels: 'english' }),
+    record: (base) => ({
+      schemaVersion: 1,
+      base,
+      labels: 'english',
+      labelNames: 'with-local',
+    }),
     options: { oceans: 'tile', lakes: 'tile' },
   },
 ];
@@ -65,7 +70,10 @@ export function variants() {
     list.push({
       name: `plain-${base}`,
       reference: 'the Protomaps generator, plain',
-      style: buildStyle({ schemaVersion: 1, base }, { source: PROBE }),
+      style: buildStyle(
+        { schemaVersion: 1, base, labelNames: 'with-local' },
+        { source: PROBE },
+      ),
       oldLayers: upstreamLayers(SOURCE, namedFlavor(base), { lang: 'en' }),
       intended: 'boundaries_country',
     });
