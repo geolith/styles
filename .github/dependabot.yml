@@ -9,7 +9,7 @@ updates:
     commit-message:
       prefix: fix
     groups:
-      actions:
+      github-actions:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /
@@ -20,5 +20,5 @@ updates:
     commit-message:
       prefix: fix
     groups:
-      packages:
+      npm:
         patterns: ['*']
