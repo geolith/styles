@@ -44,14 +44,23 @@ const only = arg('--only');
 // `--planet` draws geolith's own planet tiles instead of Protomaps' public build.
 // The key comes from the environment (never argv), goes to the API in the
 // Authorization header from a server-side proxy, and is never printed.
-const planetKey = process.argv.includes('--planet')
-  ? process.env['GEOLITH_PUBLISHABLE_KEY']
-  : undefined;
-if (process.argv.includes('--planet') && !looksLikeKey(planetKey)) {
-  console.error(
-    '--planet needs GEOLITH_PUBLISHABLE_KEY (a gc_pk_ or gc_sk_ key) in the environment',
-  );
-  process.exit(2);
+// A local console in front of the gateway can stand in for a key: set
+// GEOLITH_TILE_UPSTREAM (its tile base) and GEOLITH_TILE_COOKIE (a signed-in
+// session), and the proxy sends the cookie instead.
+const planet = process.argv.includes('--planet') ? planetFromEnv() : undefined;
+function planetFromEnv() {
+  const cookie = process.env['GEOLITH_TILE_COOKIE'];
+  const upstream = process.env['GEOLITH_TILE_UPSTREAM'];
+  if (cookie !== undefined && upstream !== undefined)
+    return { key: '', cookie, upstream };
+  const key = process.env['GEOLITH_PUBLISHABLE_KEY'];
+  if (!looksLikeKey(key)) {
+    console.error(
+      '--planet needs GEOLITH_PUBLISHABLE_KEY (a gc_pk_ or gc_sk_ key), or GEOLITH_TILE_UPSTREAM and GEOLITH_TILE_COOKIE, in the environment',
+    );
+    process.exit(2);
+  }
+  return { key };
 }
 const drop = arg('--drop');
 const without = (layers) =>
@@ -64,7 +73,7 @@ const list = () => {
 
 const harness = await startHarness({
   cacheDir: cache,
-  planet: planetKey === undefined ? undefined : { key: planetKey },
+  planet,
 });
 const results = [];
 try {
