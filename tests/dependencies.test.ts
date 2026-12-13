@@ -16,8 +16,10 @@ describe('dependabot stays on, and its PRs feed the sweep', () => {
     ).toBe(true);
   });
 
-  it('says in AGENTS.md and the README what a bot PR means', () => {
-    for (const file of ['AGENTS.md', 'README.md']) {
+  it('says in AGENTS.md what a bot PR means', () => {
+    // The README is the npm page of a customer; how the repo moves its
+    // dependencies is written for the people who work on it, in AGENTS.md.
+    for (const file of ['AGENTS.md']) {
       // Markdown wraps lines, so the phrase is read with its whitespace collapsed.
       const text = read(file).replace(/\s+/g, ' ');
       expect(text, file).toContain(

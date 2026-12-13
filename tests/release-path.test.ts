@@ -22,22 +22,26 @@ const root = config.packages['.'] ?? {};
 const workflow = read('.github/workflows/release-please.yml');
 
 describe('release-please owns the version of the package', () => {
-  it('counts pre-releases from the version the package is at', () => {
-    expect(root['versioning']).toBe('prerelease');
-    expect(root['prerelease']).toBe(true);
-    expect(root['prerelease-type']).toBe('pre');
+  it('is out of pre-release mode: 0.1.0 is the first public release', () => {
+    // The pre-releases (0.1.0-pre.1 to pre.5) were GitHub pre-releases the
+    // geolith sites installed before the package was on npm. From 0.1.0 a version
+    // is a plain one, and the next is named by a Release-As footer or by the
+    // commit types.
+    expect(root['versioning']).toBeUndefined();
+    expect(root['prerelease']).toBeUndefined();
+    expect(root['prerelease-type']).toBeUndefined();
   });
 
   it('keeps its manifest on the version package.json carries', () => {
     const manifest = json('.release-please-manifest.json');
     const pkg = json('package.json');
     expect(manifest['.']).toBe(pkg['version']);
-    expect(pkg['version']).toMatch(/^\d+\.\d+\.\d+-pre\.\d+$/);
+    expect(pkg['version']).toMatch(/^\d+\.\d+\.\d+(-pre\.\d+)?$/);
   });
 
   it('names the tag the way the first hand-cut tags were named', () => {
-    // v0.1.0-pre.1 ... v0.1.0-pre.4 were cut by hand before this; the next tag
-    // continues the same pattern, so the consumers' pinned URLs stay valid.
+    // v0.1.0-pre.1 ... v0.1.0-pre.4 were cut by hand before this; every tag is
+    // v<version> with no component, so the consumers' pinned URLs stay valid.
     expect(config['include-component-in-tag']).toBe(false);
   });
 });
