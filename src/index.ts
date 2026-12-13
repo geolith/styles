@@ -28,6 +28,16 @@
  *   the 50 languages the tiles carry and never invents a name.
  */
 export { channels, contrast, luminance, mix } from './contrast';
+export {
+  colourValues,
+  composite,
+  opacityRange,
+  parseColour,
+  ratio,
+  relativeLuminance,
+  toHex,
+} from './paint-colours';
+export type { Rgba } from './paint-colours';
 export { withDensity, withRoadWeight } from './density';
 export type { Density, LabelDensity, PoiDensity, RoadWeight } from './density';
 export {

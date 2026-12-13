@@ -3,11 +3,20 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { contrast } from './contrast';
+import {
+  colourValues,
+  composite,
+  opacityRange,
+  parseColour,
+  ratio,
+  toHex,
+  type Rgba,
+} from './paint-colours';
 import { INDIA_BOX } from './india';
 import { LANGUAGE_CODES } from './language';
 import type { BaseName, StyleRecord } from './record';
 import { BASES, SCHEMA_VERSION } from './record';
-import { buildStyle, themeFor } from './style';
+import { buildStyle, houseRecord, themeFor } from './style';
 import { PRODUCTION_TILEJSON, type TileSourceOptions } from './source';
 
 /** What a check found. */
@@ -284,32 +293,95 @@ function carriesIndiaFilter(layer: LayerSpecification): boolean {
   );
 }
 
-/** The fills a country line can cross: every fill drawn before the boundary. */
+/** The border properties that decide whether India's line is legible. */
+const BORDER_PROPERTIES = [
+  'line-width',
+  'line-opacity',
+  'line-blur',
+  'line-gap-width',
+  'line-offset',
+  'line-dasharray',
+  'line-translate',
+  'line-pattern',
+] as const;
+
+/** The border layout properties that decide whether it is drawn at all. */
+const BORDER_LAYOUT = ['visibility'] as const;
+
+/** The largest set of grounds a check will composite before refusing. */
+const MAX_GROUNDS = 64;
+
+/**
+ * The ground colours under the border: every fill below it, composited over
+ * the stack beneath, layer by layer.
+ *
+ * A fill that picks its colour with `match`, `case` or `interpolate` has more
+ * than one colour, and one that paints at 70% has no single colour at all — it
+ * is its colour over the layer beneath. So each fill in turn multiplies the
+ * grounds it may sit on, and the check compares the line against **all** of
+ * them. A paint whose colours cannot be enumerated returns `null`, which
+ * refuses the record: a check that cannot see a colour must not pass it.
+ */
 function groundsUnderBorder(
   layers: readonly LayerSpecification[],
   borderIndex: number,
-): { id: string; color: string }[] {
-  const grounds: { id: string; color: string }[] = [];
+): Rgba[] | null {
+  // The ground the stack starts on: the background layer, or white.
+  let background: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+  const grounds: Rgba[] = [];
+  const add = (color: Rgba) => {
+    const hex = toHex(color);
+    if (!grounds.some((one) => toHex(one) === hex)) grounds.push(color);
+  };
   for (const layer of layers.slice(0, borderIndex)) {
+    if (layer.type === 'background') {
+      const colors = colourValues(layer.paint?.['background-color']);
+      if (colors === null) return null;
+      if (colors[0] !== undefined) {
+        background = { ...colors[0], a: 1 };
+        add(background);
+      }
+      continue;
+    }
     if (layer.type !== 'fill') continue;
-    const color = layer.paint?.['fill-color'];
-    if (typeof color === 'string' && HEX.test(color))
-      grounds.push({ id: layer.id, color });
+    const paint = layer.paint ?? {};
+    const colors = colourValues(paint['fill-color']);
+    const outline = colourValues(paint['fill-outline-color']);
+    if (colors === null || outline === null) return null;
+    const opacity = opacityRange(paint['fill-opacity']);
+    if (opacity === null) return null;
+    const top = Math.min(1, Math.max(0, opacity));
+    for (const color of [...colors, ...outline]) {
+      const full = { ...color, a: 1 };
+      // Opaque, the fill is its own colour wherever it sits.
+      add(full);
+      // At less than full opacity it is its colour over what is beneath: the
+      // two ends of that blend, and the middle of it, are all in the set.
+      for (const alpha of [top, top / 2])
+        add(composite(full, background, alpha));
+    }
   }
-  return grounds;
+  if (grounds.length === 0) add(background);
+  // A stack with more grounds than this is one this check will not claim to
+  // have verified.
+  return grounds.length > MAX_GROUNDS ? null : grounds;
 }
 
 /**
  * The record's India rules, read off the compiled style.
  *
  * Every line layer on the `boundaries` source-layer must carry the claim
- * filter; the country line must be drawn at full opacity, at no less than the
- * house width at zoom 0, 6 and 10, and it must stand out from **every ground it
- * can cross** — the fills the compiled style draws before it, which is what the
- * record can recolour. A record that fails any of these is refused: the rule is
- * legal and cartographic, not aesthetic, so there is no override.
+ * filter; the country line must be the house line — same width, opacity, dash,
+ * blur, offset, zoom range and filter, compared property by property against a
+ * reference compiled from the base with no user input — and its colour must
+ * stand at the house minimum against **every** ground it can cross. Nothing
+ * that could cover it may be drawn above it. A record that fails any of these
+ * is refused: the rule is legal and cartographic, not aesthetic.
  */
-export function checkIndia(style: StyleSpecification): Problem[] {
+export function checkIndia(
+  style: StyleSpecification,
+  record: StyleRecord,
+): Problem[] {
   const problems: Problem[] = [];
   const layers = style.layers;
   const boundaryLines = layers.filter(
@@ -361,21 +433,91 @@ export function checkIndia(style: StyleSpecification): Problem[] {
         message: `the country line is ${width.toFixed(2)} px at zoom ${zoom} (the house ramp is ${house.toFixed(2)} px)`,
       });
   }
-  const color = paint['line-color'];
-  if (typeof color !== 'string' || !HEX.test(color))
+  // The reference: the same base, compiled with no user input at all. Every
+  // property that decides legibility must match it exactly, so a field added
+  // later cannot open a new path to a thin or invisible border.
+  const reference = buildStyle(houseRecord(record.base), {
+    source: { tilejson: PRODUCTION_TILEJSON },
+  });
+  const houseCountry = reference.layers.find(
+    (layer) => layer.id === 'boundaries_country',
+  );
+  if (houseCountry?.type !== 'line') {
     problems.push({
       check: 'india',
-      message: 'the country line has no #rrggbb colour',
+      message: 'the house reference has no country line',
     });
-  else
-    for (const ground of groundsUnderBorder(layers, borderIndex)) {
-      const ratio = contrast(color, ground.color);
-      if (ratio === null || ratio < MIN_COUNTRY_LINE_CONTRAST)
-        problems.push({
-          check: 'india',
-          message: `the country line is ${ratio === null ? 'not a colour' : `${ratio.toFixed(2)}:1`} against ${ground.id} (needs ${MIN_COUNTRY_LINE_CONTRAST}:1)`,
-        });
-    }
+    return problems;
+  }
+  const housePaint = houseCountry.paint ?? {};
+  for (const property of BORDER_PROPERTIES) {
+    const mine = JSON.stringify(paint[property]);
+    const house = JSON.stringify(housePaint[property]);
+    if (mine !== house)
+      problems.push({
+        check: 'india',
+        message: `the country line's ${property} is ${mine}, not the house ${house}`,
+      });
+  }
+  for (const property of BORDER_LAYOUT) {
+    const mine = JSON.stringify(country.layout?.[property]);
+    const house = JSON.stringify(houseCountry.layout?.[property]);
+    if (mine !== house)
+      problems.push({
+        check: 'india',
+        message: `the country line's ${property} is ${mine}, not the house ${house}`,
+      });
+  }
+  if (JSON.stringify(country.filter) !== JSON.stringify(houseCountry.filter))
+    problems.push({
+      check: 'india',
+      message: "the country line's filter is not the house filter",
+    });
+  if (
+    country.minzoom !== houseCountry.minzoom ||
+    country.maxzoom !== houseCountry.maxzoom
+  )
+    problems.push({
+      check: 'india',
+      message: "the country line's zoom range is not the house range",
+    });
+  // Nothing that could cover the line may be drawn above it: a fill, a
+  // background or a raster over India would hide it whatever its width.
+  for (const layer of layers.slice(borderIndex + 1))
+    if (
+      layer.type === 'fill' ||
+      layer.type === 'background' ||
+      layer.type === 'raster'
+    )
+      problems.push({
+        check: 'india',
+        message: `layer "${layer.id}" is drawn above India's border and could cover it`,
+      });
+  const color = paint['line-color'];
+  const line = typeof color === 'string' ? parseColour(color) : null;
+  if (line === null)
+    problems.push({
+      check: 'india',
+      message: 'the country line has no readable colour',
+    });
+  else {
+    const grounds = groundsUnderBorder(layers, borderIndex);
+    if (grounds === null)
+      problems.push({
+        check: 'india',
+        message:
+          'a fill under the border paints a colour this check cannot enumerate, so the border cannot be verified',
+      });
+    else
+      for (const ground of grounds) {
+        const value = ratio({ ...line, a: 1 }, ground);
+        if (value < MIN_COUNTRY_LINE_CONTRAST)
+          problems.push({
+            check: 'india',
+            message: `the country line is ${value.toFixed(2)}:1 against a ground under it (${toHex(ground)}, needs ${MIN_COUNTRY_LINE_CONTRAST}:1)`,
+          });
+      }
+  }
   return problems;
 }
 
@@ -495,7 +637,7 @@ export function validate(
       check: 'contrast',
       message: `the theme's country ink is ${ink.toFixed(2)}:1 against its halo (needs ${MIN_LABEL_CONTRAST}:1)`,
     });
-  problems.push(...checkIndia(style), ...checkContrast(style));
+  problems.push(...checkIndia(style, value), ...checkContrast(style));
   for (const url of urlsOf(style)) {
     const allowed = allowedHosts.some((host) =>
       url.startsWith(`${host.replace(/\/$/, '')}/`),
