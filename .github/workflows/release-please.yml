@@ -25,12 +25,55 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  # The tarball the sites install until the package is on npm: built from the
+  # tag, attached to the GitHub release with its sha256, so a consumer pins a URL
+  # and an integrity hash. This is the only way a pre-release tarball is made.
+  tarball:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Pack and attach
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          pnpm run build
+          npm_config_ignore_scripts=1 pnpm pack
+          file="$(ls geolith-styles-*.tgz)"
+          shasum -a 256 "$file" > "$file.sha256"
+          gh release upload "$TAG" "$file" "$file.sha256" --clobber
+
   # npm trusted publishing: the OIDC token identifies this workflow, so there
   # is no token in the repo and nothing to rotate. npm matches the repository
   # and this file name; `npm trust github` registers them once.
+  #
+  # Publishing waits for the owner's word. The repository variable NPM_PUBLISH
+  # is unset until he says so; without it a release cuts the tag and the tarball
+  # above and stops here.
   publish:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ needs.release-please.outputs.release_created == 'true' && vars.NPM_PUBLISH == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,8 +105,8 @@ jobs:
         run: |
           VERSION="${{ needs.release-please.outputs.version }}"
           VERSION="${VERSION#v}"
-          if npm view "@geolith/globe@$VERSION" version >/dev/null 2>&1; then
-            echo "@geolith/globe@$VERSION already published, skipping"
+          if npm view "@geolith/styles@$VERSION" version >/dev/null 2>&1; then
+            echo "@geolith/styles@$VERSION already published, skipping"
           else
             npm publish --provenance --access public --ignore-scripts
           fi
