@@ -10,14 +10,14 @@ the tiles, the key and the few label points English needs.
 
 ## Commands (the gate list)
 
-| Command            | What it must do                                   |
-| ------------------ | ------------------------------------------------- |
-| `pnpm test`        | unit tests, exit 0                                |
-| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the two JSONs |
-| `pnpm lint`        | oxlint through Vite+, exit 0                      |
-| `pnpm format`      | oxfmt check, exit 0                               |
-| `pnpm typecheck`   | `tsc` on `src`, `tests` and `scripts`, exit 0     |
-| `pnpm test:render` | the Playwright render comparison (needs fixtures) |
+| Command            | What it must do                                                          |
+| ------------------ | ------------------------------------------------------------------------ |
+| `pnpm test`        | unit tests, exit 0                                                       |
+| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the two JSONs                        |
+| `pnpm lint`        | `vp lint`, type-aware, over the whole repo: 0 warnings, 0 errors, exit 0 |
+| `pnpm format`      | oxfmt check, exit 0                                                      |
+| `pnpm typecheck`   | `tsc` on `src`, `tests` and `scripts`, exit 0                            |
+| `pnpm test:render` | the Playwright render comparison (needs fixtures)                        |
 
 Hosted CI runs the same five gates (`.github/workflows/ci.yml`); `bin/pr-merge`
 runs them locally as well. Commits: conventional, lowercase, GPG-signed,

@@ -7,6 +7,9 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 
 import * as styles from '../dist/index.js';
 
+/** Output of a CLI: a line on stdout (the house lint allows console.error only). */
+const say = (line) => process.stdout.write(`${line}\n`);
+
 const EXPECTED = [
   'BASES',
   'DEFAULT_RECORD',
@@ -41,7 +44,8 @@ const VARIANTS = [
   },
 ];
 
-const missing = EXPECTED.filter((name) => styles[name] === undefined);
+const exported = new Set(Object.keys(styles));
+const missing = EXPECTED.filter((name) => !exported.has(name));
 if (missing.length > 0) {
   console.error(`the built entry does not export: ${missing.join(', ')}`);
   process.exit(1);
@@ -92,7 +96,7 @@ if (schema.properties.lang.enum.length !== 50)
 // network check, so it needs the network; `--skip-network` skips it and says so.
 const skipNetwork = process.argv.includes('--skip-network');
 if (skipNetwork) {
-  console.log(
+  say(
     'SKIPPED: the network check of the default glyph and sprite URLs (--skip-network)',
   );
 } else {
@@ -116,6 +120,11 @@ if (skipNetwork) {
   };
   const probes = [];
   for (const [name, style] of Object.entries(styles.STYLES)) {
+    const sprite = style.sprite;
+    if (typeof sprite !== 'string') {
+      failures.push(`${name}: the sprite is not one URL`);
+      continue;
+    }
     // One range from every font stack the layers draw with.
     const stacks = new Set(
       JSON.stringify(style.layers)
@@ -135,17 +144,13 @@ if (skipNetwork) {
         ),
       );
     probes.push(
-      reach(`${name} sprite json`, `${style.sprite}.json`, 'application/json'),
-      reach(`${name} sprite png`, `${style.sprite}.png`, 'image/png'),
-      reach(
-        `${name} sprite @2x`,
-        `${style.sprite}@2x.json`,
-        'application/json',
-      ),
+      reach(`${name} sprite json`, `${sprite}.json`, 'application/json'),
+      reach(`${name} sprite png`, `${sprite}.png`, 'image/png'),
+      reach(`${name} sprite @2x`, `${sprite}@2x.json`, 'application/json'),
     );
   }
   await Promise.all(probes);
-  console.log(
+  say(
     `network ok: ${probes.length} default asset URLs answer a foreign origin`,
   );
 }
@@ -156,6 +161,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
+say(
   `dist ok: ${styles.BASES.length} bases × ${VARIANTS.length} variants, ${schema.properties.lang.enum.length} languages, ${EXPECTED.length} exports`,
 );

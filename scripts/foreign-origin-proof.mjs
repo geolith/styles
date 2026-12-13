@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { chromium } from '@playwright/test';
 
+const say = (line) => process.stdout.write(`${line}\n`);
 const require = createRequire(import.meta.url);
 const maplibreDir = dirname(require.resolve('maplibre-gl/package.json'));
 const css = readFileSync(join(maplibreDir, 'dist/maplibre-gl.css'), 'utf8');
@@ -153,15 +154,15 @@ await browser.close();
 server.close();
 
 const fonts = requests.filter((r) => r.url.startsWith('/v1/fonts/'));
-console.log(`page origin: ${origin} (foreign to https://api.geolith.app)`);
-console.log(`glyph ranges fetched from the API: ${fonts.length}`);
+say(`page origin: ${origin} (foreign to https://api.geolith.app)`);
+say(`glyph ranges fetched from the API: ${fonts.length}`);
 for (const r of fonts)
-  console.log(`  ${r.status} acao=${r.cors}  ${decodeURIComponent(r.url)}`);
-console.log(`map errors: ${JSON.stringify(errors)}`);
+  say(`  ${r.status} acao=${r.cors}  ${decodeURIComponent(r.url)}`);
+say(`map errors: ${JSON.stringify(errors)}`);
 if (consoleLines.length > 0)
-  console.log('console: ' + consoleLines.slice(0, 6).join(' | '));
-console.log(`ink pixels on the canvas: ${ink}`);
-console.log(`screenshot: ${shot}`);
+  say('console: ' + consoleLines.slice(0, 6).join(' | '));
+say(`ink pixels on the canvas: ${ink}`);
+say(`screenshot: ${shot}`);
 const bad = fonts.filter((r) => r.status !== 200 || r.cors !== '*');
 if (fonts.length === 0 || bad.length > 0 || errors.length > 0 || ink < 500) {
   console.error(
@@ -169,6 +170,6 @@ if (fonts.length === 0 || bad.length > 0 || errors.length > 0 || ink < 500) {
   );
   process.exit(1);
 }
-console.log(
+say(
   'OK: a page on another origin loaded the glyph ranges the API serves (CORS *) and drew Latin and Indic labels',
 );

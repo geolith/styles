@@ -5,10 +5,10 @@ import { writeFileSync } from 'node:fs';
 
 import { dark, light, styleRecordSchema } from '../dist/index.js';
 
-for (const [name, value] of [
+for (const [name, value] of /** @type {[string, unknown][]} */ ([
   ['light', light],
   ['dark', dark],
-]) {
+])) {
   writeFileSync(
     new URL(`../dist/${name}.json`, import.meta.url),
     `${JSON.stringify(value, null, 2)}\n`,

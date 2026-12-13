@@ -93,36 +93,32 @@ pnpm install
 pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 ```
 
-### Gates, and the one the linter cannot run
+### Gates
 
 | Command                                 | Exit | Note                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                             | 0    | `vp lint src` (type-aware, 0 warnings) then `scripts/lint-tests.mjs`, one test file per process                                                                                                                                                                                                                                                          |
+| `pnpm lint`                             | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                     |
 | `pnpm format`                           | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                         |
 | `pnpm typecheck`                        | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                  |
-| `pnpm test`                             | 0    | 229 tests                                                                                                                                                                                                                                                                                                                                                |
+| `pnpm test`                             | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                                |
 | `pnpm build`                            | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.mjs` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
 | `node scripts/foreign-origin-proof.mjs` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                               |
 
-`vp lint tests` — the whole test tree in one program — aborts on this repo:
-tsrs, the type-aware engine, exhausts its 32 GiB compressed-pointer arena
-(`tsrs: the arena address range is exhausted`, about 29 GiB in use). The same
-settings pass for `src` and in `globe`, so the limit is the engine's, not a
-finding. Linting one file per process works for 10 of the 11 test files;
-`tests/bases.test.ts` still cannot be loaded by it and is printed as a named
-SKIP by `scripts/lint-tests.mjs`. That file is typechecked by `pnpm typecheck`
-and run by `pnpm test`; its lint coverage is the gap, and it is stated here
-rather than hidden.
+**A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
+aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB
+arena), and this repo carried a per-file lint script and a named skip. The cause
+was one line: `expect(...)` applied to a value typed as MapLibre's paint-property
+union, whose `ExpressionSpecification` is a huge recursive type. Reading the colour
+through a minimal local type (`{ paint?: Record<string, unknown> }`) fixed it, and
+the whole repo now lints in one process. Keep layer paint values out of `expect` in
+the tests; compare strings, or read them as `unknown`.
 
-**The skip is the linter's, not the package's.** What a customer pays for the
-public types was measured with `tsc --extendedDiagnostics` on a five-line file
-that imports `buildStyle`, `validate` and `StyleRecord` and calls both:
-**2 instantiations, 0.08 s check time, 66 MB**. Nothing in the exported types
-needs to be made opaque. The abort is in `tsrs` (Vite+'s type-aware engine) on a
-test file that indexes a paint property off MapLibre's ten-member
-`LayerSpecification` union; the repro and the numbers are in the workspace's
-`research/styles-studio/tsrs-arena-repro/`, and the issue text is ready to file
-upstream once the owner agrees.
+What a customer pays for the public types was measured with
+`tsc --extendedDiagnostics` on a five-line file that imports `buildStyle`,
+`validate` and `StyleRecord` and calls both: **2 instantiations, 0.08 s check time,
+66 MB**. Nothing in the exported types needs to be made opaque. The bisect, the
+numbers and the issue text for the engine are in the workspace's
+`research/styles-studio/tsrs-arena-repro/`.
 
 `pnpm test:render` draws each base style in a headless browser and compares it
 with the style the sites shipped before this package; see `tests/render`.

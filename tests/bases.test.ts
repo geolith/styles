@@ -1,5 +1,4 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import type { LineLayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -161,8 +160,12 @@ describe('the country line is visible in both themes', () => {
       const layer = buildLayers({ schemaVersion: 1, base }).find(
         (item) => item.id === 'boundaries_country',
       );
-      const line = layer as LineLayerSpecification | undefined;
-      const color = line?.paint?.['line-color'];
+      // Read through a minimal local type: indexing a paint property off
+      // MapLibre's layer union and handing it to `expect` instantiates the whole
+      // recursive ExpressionSpecification type, which exhausts the type-aware
+      // linter's arena (README, "Gates").
+      const color = (layer as { paint?: Record<string, unknown> } | undefined)
+        ?.paint?.['line-color'];
       expect(color).toBe(
         base === 'dark' ? '#a0a9bd' : LIGHT_THEME.countryLine?.color,
       );
