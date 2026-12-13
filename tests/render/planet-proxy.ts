@@ -20,9 +20,15 @@ const TILE = /^\/planet\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.mvt$/;
 export interface PlanetProxyOptions {
   /** The key, read from the environment by the caller; never from argv. */
   readonly key: string;
+  /**
+   * A session cookie instead of a key, for a tile base that answers a signed-in
+   * session (a local console in front of the gateway). It is sent in the `Cookie`
+   * header, and is as secret as a key: never in a URL, a log or a screenshot.
+   */
+  readonly cookie?: string;
   /** The origin the key allows: the origin this harness serves its pages from. */
   readonly origin: string;
-  /** The API's tile base, `https://api.geolith.app/v1/tiles` in a real run. */
+  /** The tile base: `https://api.geolith.app/v1/tiles` for the hosted API. */
   readonly upstream: string;
   readonly cacheDir: string;
 }
@@ -34,7 +40,7 @@ export function looksLikeKey(value: string | undefined): value is string {
 
 /** Replaces every occurrence of the key in a message: an error never prints it. */
 function redact(text: string, key: string): string {
-  return text.split(key).join('[key]');
+  return key === '' ? text : text.split(key).join('[key]');
 }
 
 export function planetProxy(options: PlanetProxyOptions) {
@@ -63,10 +69,13 @@ export function planetProxy(options: PlanetProxyOptions) {
         const upstream = await fetch(
           `${options.upstream}/planet/${z}/${x}/${y}.mvt`,
           {
-            headers: {
-              Authorization: `Bearer ${options.key}`,
-              Origin: options.origin,
-            },
+            headers:
+              options.cookie === undefined
+                ? {
+                    Authorization: `Bearer ${options.key}`,
+                    Origin: options.origin,
+                  }
+                : { Cookie: options.cookie },
           },
         );
         if (upstream.status === 204 || upstream.status === 404) {
@@ -82,7 +91,11 @@ export function planetProxy(options: PlanetProxyOptions) {
         writeFileSync(`${file}.mvt`, body);
       } catch (error) {
         const text = error instanceof Error ? error.message : String(error);
-        response.writeHead(502).end(redact(text, options.key));
+        response
+          .writeHead(502)
+          .end(
+            redact(redact(text, options.key), options.cookie ?? options.key),
+          );
         return;
       }
     }

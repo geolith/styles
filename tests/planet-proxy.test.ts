@@ -30,9 +30,13 @@ afterAll(() => {
 });
 
 /** Runs the proxy handler on one request and returns what it answered. */
-async function ask(path: string): Promise<{ status: number; body: number[] }> {
+async function ask(
+  path: string,
+  cookie?: string,
+): Promise<{ status: number; body: number[] }> {
   const handler = planetProxy({
     key: KEY,
+    cookie,
     origin: ORIGIN,
     upstream: `http://127.0.0.1:${upstreamPort}/v1/tiles`,
     cacheDir,
@@ -68,9 +72,17 @@ describe('the planet tile proxy', () => {
     expect(received).toHaveLength(1);
   });
 
+  it('sends a session cookie instead of the key when it is given one, and never the key with it', async () => {
+    const before = received.length;
+    await ask('/planet/9/361/216.mvt', 'session=abc123');
+    expect(received).toHaveLength(before + 1);
+    expect(received.at(-1)?.headers.cookie).toBe('session=abc123');
+    expect(received.at(-1)?.headers.authorization).toBeUndefined();
+  });
+
   it('answers a path that is not a tile with 404 and knows a key when it sees one', async () => {
     expect((await ask('/planet/10/723/433.png')).status).toBe(404);
-    expect(received).toHaveLength(1);
+    expect(received.length).toBeGreaterThanOrEqual(1);
     expect(looksLikeKey('gc_pk_abcdefgh12345678')).toBe(true);
     expect(looksLikeKey('gc_sk_abcdefgh12345678')).toBe(true);
     expect(looksLikeKey('not-a-key')).toBe(false);

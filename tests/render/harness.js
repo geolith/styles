@@ -160,6 +160,7 @@ export async function startHarness({ cacheDir, planet }) {
   if (planet)
     planetHandler = planetProxy({
       key: planet.key,
+      cookie: planet.cookie,
       origin,
       upstream: planet.upstream ?? PLANET_UPSTREAM,
       cacheDir: join(cacheDir, 'planet'),
