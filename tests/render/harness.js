@@ -23,6 +23,8 @@ import { chromium } from '@playwright/test';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
+import { planetProxy } from './planet-proxy.ts';
+
 const require = createRequire(import.meta.url);
 const maplibreDir = dirname(require.resolve('maplibre-gl/package.json'));
 const pmtilesFile = join(
@@ -111,10 +113,20 @@ await idle();
 window.__ready = true;
 </script>`;
 
-/** Starts the server and a browser; returns the means to render and to stop. */
-export async function startHarness({ cacheDir }) {
+/** The API's tile base: the hosted planet set is read under it. */
+export const PLANET_UPSTREAM = 'https://api.geolith.app/v1/tiles';
+
+/**
+ * Starts the server and a browser; returns the means to render and to stop.
+ *
+ * With `planet: { key }` the tiles are geolith's own planet set, read through a
+ * server-side proxy that sends the key in the Authorization header (never in a
+ * URL; see planet-proxy.ts). Without it they are Protomaps' public build.
+ */
+export async function startHarness({ cacheDir, planet }) {
   const jobs = new Map();
   const proxy = tileProxy(cacheDir);
+  let planetHandler;
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://x');
     if (url.pathname === '/page') {
@@ -131,6 +143,10 @@ export async function startHarness({ cacheDir }) {
       if (!/^[\w.-]+\.mjs$/.test(name)) return response.writeHead(404).end();
       response.setHeader('content-type', 'text/javascript');
       response.end(readFileSync(join(maplibreDir, 'dist', name)));
+    } else if (url.pathname.startsWith('/planet/') && planetHandler) {
+      planetHandler(request, response).catch(() =>
+        response.writeHead(500).end(),
+      );
     } else if (url.pathname === '/pm/tiles.pmtiles') {
       proxy(request, response).catch((error) => {
         response.writeHead(500).end(String(error));
@@ -141,6 +157,13 @@ export async function startHarness({ cacheDir }) {
   }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
+  if (planet)
+    planetHandler = planetProxy({
+      key: planet.key,
+      origin,
+      upstream: planet.upstream ?? PLANET_UPSTREAM,
+      cacheDir: join(cacheDir, 'planet'),
+    });
   const browser = await chromium.launch();
   let counter = 0;
 
@@ -151,10 +174,14 @@ export async function startHarness({ cacheDir }) {
     const sources = { ...style.sources };
     for (const [name, source] of Object.entries(sources))
       if (source.type === 'vector')
-        sources[name] = {
-          type: 'vector',
-          url: `pmtiles://${origin}/pm/tiles.pmtiles`,
-        };
+        sources[name] = planet
+          ? {
+              type: 'vector',
+              tiles: [`${origin}/planet/{z}/{x}/{y}.mvt`],
+              minzoom: 0,
+              maxzoom: 15,
+            }
+          : { type: 'vector', url: `pmtiles://${origin}/pm/tiles.pmtiles` };
     jobs.set(id, {
       style: { ...style, sources },
       center: view.center,

@@ -24,6 +24,7 @@ import {
   compare,
   startHarness,
 } from '../tests/render/harness.js';
+import { looksLikeKey } from '../tests/render/planet-proxy.ts';
 import { variants } from '../tests/render/variants.js';
 
 const say = (line) => process.stdout.write(`${line}\n`);
@@ -40,6 +41,18 @@ if (out === undefined) {
 }
 const cache = resolve(arg('--cache') ?? '.cache/render-tiles');
 const only = arg('--only');
+// `--planet` draws geolith's own planet tiles instead of Protomaps' public build.
+// The key comes from the environment (never argv), goes to the API in the
+// Authorization header from a server-side proxy, and is never printed.
+const planetKey = process.argv.includes('--planet')
+  ? process.env['GEOLITH_PUBLISHABLE_KEY']
+  : undefined;
+if (process.argv.includes('--planet') && !looksLikeKey(planetKey)) {
+  console.error(
+    '--planet needs GEOLITH_PUBLISHABLE_KEY (a gc_pk_ or gc_sk_ key) in the environment',
+  );
+  process.exit(2);
+}
 const drop = arg('--drop');
 const without = (layers) =>
   drop === undefined ? layers : layers.filter((layer) => layer.id !== drop);
@@ -49,7 +62,10 @@ const list = () => {
   return only === undefined ? all : all.filter((item) => item.name === only);
 };
 
-const harness = await startHarness({ cacheDir: cache });
+const harness = await startHarness({
+  cacheDir: cache,
+  planet: planetKey === undefined ? undefined : { key: planetKey },
+});
 const results = [];
 try {
   for (const variant of list()) {
