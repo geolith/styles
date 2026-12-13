@@ -271,96 +271,97 @@ export function parseColour(value: string): Rgba | null {
   return null;
 }
 
-/** The indexes of an operator's arguments that carry a colour. */
-function outputIndexes(operator: unknown, length: number): number[] {
-  const all = Array.from({ length }, (_, index) => index);
+/** The operators a paint expression may use, and where their colours sit. */
+function colourOutputs(
+  expression: readonly unknown[],
+): { indexes: number[]; literal: boolean } | null {
+  const [operator] = expression;
+  const all = Array.from({ length: expression.length }, (_, index) => index);
   switch (operator) {
-    // [match, input, label, output, label, output, …, default]
+    // [match, input, label, output, …, default]
     case 'match': {
       const outputs = all.filter((index) => index >= 3 && index % 2 === 1);
-      if ((length - 2) % 2 === 1) outputs.push(length - 1);
-      return outputs;
+      if ((expression.length - 2) % 2 === 1)
+        outputs.push(expression.length - 1);
+      return { indexes: outputs, literal: false };
     }
-    // [case, condition, output, condition, output, …, default]
+    // [case, condition, output, …, default]
     case 'case': {
       const outputs = all.filter((index) => index >= 2 && index % 2 === 0);
-      if (length % 2 === 1) outputs.push(length - 1);
-      return outputs;
+      if (expression.length % 2 === 1) outputs.push(expression.length - 1);
+      return { indexes: outputs, literal: false };
     }
     // [step, input, output, stop, output, …]
     case 'step':
-      return all.filter((index) => index >= 2 && index % 2 === 0);
-    // [interpolate, curve, input, stop, output, stop, output, …]
+      return {
+        indexes: all.filter((index) => index >= 2 && index % 2 === 0),
+        literal: false,
+      };
+    // [interpolate, curve, input, stop, output, …]
     case 'interpolate':
-      return all.filter((index) => index >= 4 && index % 2 === 0);
-    // [coalesce, a, b, …] and [to-color, a, b] are all outputs.
+      return {
+        indexes: all.filter((index) => index >= 4 && index % 2 === 0),
+        literal: false,
+      };
     case 'coalesce':
     case 'to-color':
-      return all.filter((index) => index >= 1);
+      return { indexes: all.filter((index) => index >= 1), literal: false };
+    // A literal is a list of values a condition compares against, not a colour.
+    case 'literal':
+      return { indexes: [], literal: true };
     default:
-      return [];
+      return null;
   }
 }
 
 /**
- * Every colour a paint expression can produce, in output position.
+ * Every colour a paint expression can produce, or `null` when the expression
+ * cannot be enumerated.
  *
- * The expression is walked and every string that parses as a colour is taken;
- * a string that is not a colour is a property name or a label, not a colour.
- * `null` means the expression cannot be enumerated — a colour read from the
- * tiles (`["get", …]` where a colour belongs), a shape this file does not
- * understand — and the caller refuses the record rather than assume.
+ * Fail closed, by design: a colour written in a notation this file does not
+ * read, a colour read from the tiles, an operator it does not know, or a value
+ * in an output slot that is not a colour — each returns `null`, and the caller
+ * refuses the style. Only the operators a fill colour actually uses are
+ * understood (`match`, `case`, `step`, `interpolate`, `coalesce`,
+ * `to-color`, `literal`, `rgb`, `rgba`); their inputs and conditions are not
+ * walked, because a condition's operands are never drawn.
  */
 export function colourValues(expression: unknown): Rgba[] | null {
   if (expression === undefined) return [];
   if (typeof expression === 'string') {
     const parsed = parseColour(expression);
-    return parsed === null ? [] : [parsed];
+    // A string in an output slot that is not a colour cannot be verified.
+    return parsed === null ? null : [parsed];
   }
   if (typeof expression === 'number' || typeof expression === 'boolean')
     return [];
-  if (Array.isArray(expression)) {
-    const [operator] = expression;
-    if (operator === 'rgb' || operator === 'rgba') {
-      const channels = expression.slice(1, 4).map((part) => Number(part));
-      if (channels.length !== 3 || channels.some((n) => !Number.isFinite(n)))
-        return null;
-      const alpha = expression.length > 4 ? Number(expression[4]) : 1;
-      return [
-        {
-          r: channels[0] ?? 0,
-          g: channels[1] ?? 0,
-          b: channels[2] ?? 0,
-          a: Number.isFinite(alpha) ? alpha : 1,
-        },
-      ];
-    }
-    // A colour read from the tiles cannot be enumerated.
-    if (operator === 'get') return null;
-    const outputs = outputIndexes(operator, expression.length);
-    const values: Rgba[] = [];
-    for (const [index, part] of expression.entries()) {
-      if (index === 0) continue;
-      if (outputs.includes(index)) {
-        // An output that reads a property may be a colour the check cannot see.
-        if (Array.isArray(part) && part[0] === 'get') return null;
-        const nested = colourValues(part);
-        if (nested === null) return null;
-        values.push(...nested);
-        continue;
-      }
-      // An input, a label or a stop. An input that reads a property is the
-      // match's own discriminator, not a colour; a colour literal here still
-      // counts, because a stop can be a colour in a nested expression.
-      if (Array.isArray(part) && part[0] === 'get') continue;
-      const nested = colourValues(part);
-      if (nested === null) return null;
-      values.push(...nested);
-    }
-    return values;
+  if (!Array.isArray(expression)) return null;
+  const [operator] = expression;
+  if (operator === 'get') return null;
+  if (operator === 'rgb' || operator === 'rgba') {
+    const channels = expression.slice(1, 4).map((part) => Number(part));
+    if (channels.length !== 3 || channels.some((n) => !Number.isFinite(n)))
+      return null;
+    const alpha = expression.length > 4 ? Number(expression[4]) : 1;
+    return [
+      {
+        r: channels[0] ?? 0,
+        g: channels[1] ?? 0,
+        b: channels[2] ?? 0,
+        a: Number.isFinite(alpha) ? alpha : 1,
+      },
+    ];
   }
-  if (typeof expression === 'object' && expression !== null) return null;
-  return [];
+  const shape = colourOutputs(expression);
+  if (shape === null) return null;
+  if (shape.literal) return [];
+  const values: Rgba[] = [];
+  for (const index of shape.indexes) {
+    const nested = colourValues(expression[index]);
+    if (nested === null) return null;
+    values.push(...nested);
+  }
+  return values;
 }
 
 /** Every opacity a paint expression can produce: its stops, as a range. */

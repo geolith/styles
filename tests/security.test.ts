@@ -153,7 +153,9 @@ describe('C1: the validator enforces the schema it exports', () => {
     // The tag accepted `["bold"]` for a value the type says is a string.
     expect(checks(record({ roadWeight: ['bold'] }))).toContain('schema');
     expect(checks(record({ density: { pois: ['none'] } }))).toContain('schema');
-    expect(checks(record({ density: { labels: ['high'] } }))).toContain('schema');
+    expect(checks(record({ density: { labels: ['high'] } }))).toContain(
+      'schema',
+    );
     expect(checks(record({ base: ['light'] }))).toContain('schema');
     expect(checks(record({ labels: ['tile'] }))).toContain('schema');
     expect(checks(record({ lang: ['en'] }))).toContain('schema');

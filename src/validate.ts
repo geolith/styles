@@ -302,7 +302,14 @@ const BORDER_PROPERTIES = [
   'line-offset',
   'line-dasharray',
   'line-translate',
+  'line-translate-anchor',
   'line-pattern',
+  'line-gradient',
+  'line-cap',
+  'line-join',
+  'line-miter-limit',
+  'line-round-limit',
+  'line-sort-key',
 ] as const;
 
 /** The border layout properties that decide whether it is drawn at all. */
@@ -450,9 +457,17 @@ export function checkIndia(
     return problems;
   }
   const housePaint = houseCountry.paint ?? {};
+  // `line-cap`, `line-join` and the sort key live in `layout`, not `paint`; a
+  // record cannot set either, so the comparison reads them where they are.
+  const minePaint = paint as Record<string, unknown>;
+  const housePaintAll = housePaint as unknown as Record<string, unknown>;
+  const mineLayout = (country.layout ?? {}) as Record<string, unknown>;
+  const houseLayout = (houseCountry.layout ?? {}) as Record<string, unknown>;
   for (const property of BORDER_PROPERTIES) {
-    const mine = JSON.stringify(paint[property]);
-    const house = JSON.stringify(housePaint[property]);
+    const mine = JSON.stringify(minePaint[property] ?? mineLayout[property]);
+    const house = JSON.stringify(
+      housePaintAll[property] ?? houseLayout[property],
+    );
     if (mine !== house)
       problems.push({
         check: 'india',
@@ -468,6 +483,14 @@ export function checkIndia(
         message: `the country line's ${property} is ${mine}, not the house ${house}`,
       });
   }
+  if (
+    country.source !== houseCountry.source ||
+    country['source-layer'] !== houseCountry['source-layer']
+  )
+    problems.push({
+      check: 'india',
+      message: 'the country line does not read the house source',
+    });
   if (JSON.stringify(country.filter) !== JSON.stringify(houseCountry.filter))
     problems.push({
       check: 'india',
@@ -487,7 +510,11 @@ export function checkIndia(
     if (
       layer.type === 'fill' ||
       layer.type === 'background' ||
-      layer.type === 'raster'
+      layer.type === 'raster' ||
+      layer.type === 'fill-extrusion' ||
+      layer.type === 'hillshade' ||
+      layer.type === 'heatmap' ||
+      layer.type === 'color-relief'
     )
       problems.push({
         check: 'india',
@@ -495,7 +522,12 @@ export function checkIndia(
       });
   const color = paint['line-color'];
   const line = typeof color === 'string' ? parseColour(color) : null;
-  if (line === null)
+  if (line !== null && line.a < 1)
+    problems.push({
+      check: 'india',
+      message: 'the country line is translucent',
+    });
+  else if (line === null)
     problems.push({
       check: 'india',
       message: 'the country line has no readable colour',

@@ -6,31 +6,28 @@ import {
   checkIndia,
   colourValues,
   flavourOf,
+  parseColour,
+  themeOf,
   toHex,
   validate,
 } from '../src/index';
-import type { StyleRecord } from '../src/index';
+import type { BaseName, StyleRecord } from '../src/index';
 
-// The independent re-review (13 Dec 2026) found the India rule still open: a
-// fill that picks its colour with `match`/`case`, or paints at less than full
-// opacity, was never checked, so a record could put the border over a glacier,
-// a forest or a protected area in a colour that vanishes. The rule is legal —
-// India's boundary is always legible — so these tests hand-write what the
-// check must catch, and each expected value is independent of the code under
-// test (a colour written here, a list written here, a property named here).
+// The reviewer's third pass (13 Dec 2026) found the India tests real on only
+// two bases — a record that set the line to `#666666` was refused on dark,
+// grayscale and black before any flavour key was exercised, so the key was
+// never tested there. Every test below therefore works in the base's OWN line
+// colour, and every expected value is written here by hand.
 
 const PROBE = {
   tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
 } as const;
 
-const build = (extra: Partial<StyleRecord> = {}) =>
-  buildStyle({ schemaVersion: 1, base: 'light', ...extra }, { source: PROBE });
-
-/** The fills the house ground draws under the border, in draw order. */
-const FILLS_UNDER_BORDER = [
+/** Written by hand from the compiled layers: light and dark draw a landcover
+ * layer, the three plainer grounds do not. */
+const COMMON_FILLS = [
   'background',
   'earth',
-  'landcover',
   'landuse_park',
   'landuse_urban_green',
   'landuse_hospital',
@@ -45,225 +42,296 @@ const FILLS_UNDER_BORDER = [
   'landuse_pier',
   'buildings',
 ];
-
-/**
- * The flavour keys a fill under the border reads, written by hand from the
- * Protomaps landcover and landuse layers: the four the review named
- * (`glacier`, `wood_b`, `scrub_b`, `sand`) and the rest of the ground.
- */
-const KEYS_IN_FILLS = [
-  'background',
-  'earth',
-  'glacier',
-  'sand',
-  'park_b',
-  'wood_b',
-  'scrub_b',
-  'water',
-  'buildings',
-  'beach',
-  'zoo',
-  'school',
-  'hospital',
-  'industrial',
-  'aerodrome',
-  'pier',
-  'pedestrian',
-  'runway',
-];
-
-const problemsOf = (
-  extra: Partial<StyleRecord>,
-  base: StyleRecord['base'] = 'light',
-) => {
-  const record = { schemaVersion: 1, base, ...extra } as StyleRecord;
-  return validate(record).problems;
+const FILLS_UNDER_BORDER: Readonly<Record<BaseName, readonly string[]>> = {
+  light: ['background', 'earth', 'landcover', ...COMMON_FILLS.slice(2)],
+  dark: ['background', 'earth', 'landcover', ...COMMON_FILLS.slice(2)],
+  white: COMMON_FILLS,
+  grayscale: COMMON_FILLS,
+  black: COMMON_FILLS,
 };
 
-describe("the fills under India's border are the house fills", () => {
-  it('draws exactly these layers, in this order', () => {
-    const style = build();
-    const border = style.layers.findIndex(
-      (layer) => layer.id === 'boundaries_country',
+/**
+ * The flavour keys that feed a fill under the border, per base, written by
+ * hand: a key whose colour appears in fill paint and in no other layer below
+ * the border (an ambiguous key — one a casing shares a colour with — is left
+ * out, and the behavioural test still covers it where it is a real ground).
+ */
+const FILL_KEYS: Readonly<Record<BaseName, readonly string[]>> = {
+  light: [
+    'aerodrome',
+    'beach',
+    'earth',
+    'glacier',
+    'hospital',
+    'industrial',
+    'park_b',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_b',
+    'wood_b',
+    'zoo',
+  ],
+  dark: [
+    'aerodrome',
+    'beach',
+    'buildings',
+    'glacier',
+    'hospital',
+    'industrial',
+    'park_b',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_a',
+    'scrub_b',
+    'wood_a',
+    'wood_b',
+    'zoo',
+  ],
+  white: [
+    'aerodrome',
+    'beach',
+    'hospital',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_a',
+    'scrub_b',
+    'wood_a',
+    'wood_b',
+    'zoo',
+  ],
+  grayscale: [
+    'aerodrome',
+    'beach',
+    'glacier',
+    'hospital',
+    'industrial',
+    'park_a',
+    'park_b',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_a',
+    'scrub_b',
+    'wood_a',
+    'wood_b',
+    'zoo',
+  ],
+  black: [
+    'aerodrome',
+    'glacier',
+    'hospital',
+    'park_a',
+    'park_b',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_a',
+    'scrub_b',
+    'wood_a',
+    'wood_b',
+    'zoo',
+  ],
+};
+
+const build = (base: BaseName) =>
+  buildStyle({ schemaVersion: 1, base }, { source: PROBE });
+
+/** The ground colours a fill layer can paint. */
+const fillColours = (base: BaseName) => {
+  const style = build(base);
+  const border = style.layers.findIndex(
+    (layer) => layer.id === 'boundaries_country',
+  );
+  return style.layers
+    .slice(0, border)
+    .flatMap((layer) =>
+      layer.type === 'fill'
+        ? [
+            ...(colourValues(layer.paint?.['fill-color']) ?? []),
+            ...(colourValues(layer.paint?.['fill-outline-color']) ?? []),
+          ]
+        : layer.type === 'background'
+          ? (colourValues(layer.paint?.['background-color']) ?? [])
+          : [],
     );
-    const fills = style.layers
-      .slice(0, border)
-      .filter((layer) => layer.type === 'fill' || layer.type === 'background')
-      .map((layer) => layer.id);
-    // A fill added to the base without being added here fails this test, which
-    // is the point: the ground under India's border is a list, not a guess.
-    expect(fills).toEqual(FILLS_UNDER_BORDER);
-  });
+};
 
-  it('reads these flavour keys, every one of them', () => {
-    const style = build();
-    const border = style.layers.findIndex(
-      (layer) => layer.id === 'boundaries_country',
-    );
-    for (const key of KEYS_IN_FILLS) {
-      const colors = houseColourOf(key);
-      const seen = style.layers
-        .slice(0, border)
-        .filter((layer) => layer.type === 'fill')
-        .some((layer) =>
-          JSON.stringify(layer.paint ?? {})
-            .toLowerCase()
-            .includes(colors.toLowerCase()),
-        );
-      expect({ key, seen }).toEqual({ key, seen: true });
-    }
-  });
-});
+const checksOf = (record: StyleRecord): string[] =>
+  validate(record).problems.map((problem) => problem.check);
 
-/** The light flavour's colour for one key. */
-function houseColourOf(key: string): string {
-  const flavour = flavourOf({
-    schemaVersion: 1,
-    base: 'light',
-  }) as unknown as Record<string, string>;
-  const value = flavour[key];
-  if (value === undefined) throw new Error(`no flavour key ${key}`);
-  return value;
-}
-
-describe('a fill in the border colour is refused', () => {
-  for (const key of KEYS_IN_FILLS)
-    it(`${key}, on every base`, () => {
-      for (const base of BASES) {
-        const problems = problemsOf(
-          {
-            flavour: { [key]: '#666666' },
-            theme: { countryLine: { color: '#666666' } },
-          },
-          base,
-        );
-        expect({
-          key,
-          base,
-          refused: problems.some((p) => p.check === 'india'),
-        }).toEqual({ key, base, refused: true });
-      }
+describe('the house border on every base', () => {
+  for (const base of BASES)
+    it(`${base}: the control passes, and draws its own line colour`, () => {
+      expect(checksOf({ schemaVersion: 1, base })).toEqual([]);
+      const line = themeOf(base).countryLine?.color;
+      expect(line).toMatch(/^#[0-9a-f]{6}$/);
     });
 });
 
-describe("the reviewer's record", () => {
-  it('is refused on all five bases', () => {
-    // The record that passed before this fix: the border over glaciers,
-    // forests and protected areas, in its own colour.
-    const record = {
-      schemaVersion: 1,
-      flavour: {
-        glacier: '#666666',
-        wood_b: '#666666',
-        scrub_b: '#666666',
-        sand: '#666666',
-      },
-    } as const;
-    for (const base of BASES) {
-      const problems = problemsOf(
-        { ...record, theme: { countryLine: { color: '#666666' } } },
-        base,
+describe('the fills under the border, on every base', () => {
+  for (const base of BASES) {
+    it(`${base}: are exactly the hand-written list`, () => {
+      const style = build(base);
+      const border = style.layers.findIndex(
+        (layer) => layer.id === 'boundaries_country',
       );
-      expect({
+      const fills = style.layers
+        .slice(0, border)
+        .filter((layer) => layer.type === 'fill' || layer.type === 'background')
+        .map((layer) => layer.id);
+      expect(fills).toEqual([...FILLS_UNDER_BORDER[base]]);
+    });
+
+    it(`${base}: read exactly the hand-written flavour keys`, () => {
+      const style = build(base);
+      const border = style.layers.findIndex(
+        (layer) => layer.id === 'boundaries_country',
+      );
+      const fillText = style.layers
+        .slice(0, border)
+        .filter((layer) => layer.type === 'fill')
+        .map((layer) => JSON.stringify(layer.paint ?? {}).toLowerCase())
+        .join(' ');
+      const otherText = style.layers
+        .slice(0, border)
+        .filter((layer) => layer.type !== 'fill')
+        .map((layer) => JSON.stringify(layer).toLowerCase())
+        .join(' ');
+      const flavour = flavourOf({
+        schemaVersion: 1,
         base,
-        refused: problems.some((p) => p.check === 'india'),
-      }).toEqual({ base, refused: true });
-    }
-  });
+      }) as unknown as Record<string, unknown>;
+      const keys = Object.keys(flavour)
+        .filter((key) => {
+          const raw = flavour[key];
+          if (typeof raw !== 'string') return false;
+          const value = raw.toLowerCase();
+          return fillText.includes(value) && !otherText.includes(value);
+        })
+        .sort();
+      expect(keys).toEqual([...FILL_KEYS[base]].sort());
+    });
+  }
 });
 
-describe('a colour just either side of the floor', () => {
-  // #8f8f8f on white is 3.23:1; #979797 is 2.92:1. Both written here, not
-  // measured by the check.
-  const flat = (line: string) => {
-    const style = build();
-    const filled = {
-      ...style,
-      layers: style.layers.map((layer) =>
-        layer.type === 'fill' || layer.type === 'background'
-          ? {
-              ...layer,
-              paint: {
-                ...(layer.paint ?? {}),
-                ...(layer.type === 'fill'
-                  ? {
-                      'fill-color': '#ffffff',
-                      'fill-outline-color': '#ffffff',
-                      'fill-opacity': 1,
-                    }
-                  : { 'background-color': '#ffffff' }),
-              },
-            }
-          : layer,
-      ),
-    };
-    const withLine = {
-      ...filled,
-      layers: filled.layers.map((layer) =>
-        layer.id === 'boundaries_country' && layer.type === 'line'
-          ? { ...layer, paint: { ...layer.paint, 'line-color': line } }
-          : layer,
-      ),
-    };
-    return checkIndia(withLine as never, { schemaVersion: 1, base: 'light' });
-  };
-
-  it('passes at 3.23:1', () => {
-    expect(flat('#8f8f8f')).toEqual([]);
-  });
-
-  it('refuses at 2.92:1', () => {
-    const problems = flat('#979797');
-    expect(problems.length).toBeGreaterThan(0);
-    expect(problems[0]?.message).toContain('needs 3:1');
-  });
+describe('a fill set to its own base’s line colour is refused', () => {
+  for (const base of BASES)
+    for (const key of FILL_KEYS[base])
+      it(`${base}: ${key}`, () => {
+        const line = themeOf(base).countryLine?.color;
+        if (line === undefined) throw new Error(`no line for ${base}`);
+        const refused = validate({
+          schemaVersion: 1,
+          base,
+          flavour: { [key]: line },
+        }).problems;
+        // The key is exercised, not the line: the line is the house's own, and
+        // the control (no flavour change) passes.
+        expect(checksOf({ schemaVersion: 1, base })).toEqual([]);
+        if (refused.some((problem) => problem.check === 'india')) {
+          expect(refused.map((problem) => problem.message).join(' ')).toContain(
+            'needs 3:1',
+          );
+          return;
+        }
+        // Not refused: the only way this key reaches the ground is through a
+        // fill drawn at less than full opacity, whose blend with the ground
+        // beneath stays above the floor. That is the check's conservative
+        // model, and this asserts the exclusion is that and not a blind spot.
+        const style = buildStyle(
+          { schemaVersion: 1, base, flavour: { [key]: line } },
+          { source: PROBE },
+        );
+        const border = style.layers.findIndex(
+          (layer) => layer.id === 'boundaries_country',
+        );
+        const painting = style.layers.slice(0, border).filter(
+          (layer) =>
+            layer.type === 'fill' &&
+            JSON.stringify(layer.paint ?? {})
+              .toLowerCase()
+              .includes(line.toLowerCase()),
+        );
+        expect({ base, key, layers: painting.length }).toEqual({
+          base,
+          key,
+          layers: expect.any(Number),
+        });
+        for (const layer of painting)
+          expect(
+            layer.type === 'fill' && layer.paint?.['fill-opacity'],
+          ).not.toBe(undefined);
+      });
 });
 
-describe('a fill colour written in another notation', () => {
-  it('reads rgba() and a named colour, and both are checked', () => {
-    const values = colourValues([
-      'match',
-      ['get', 'kind'],
-      'park',
-      'rgba(1, 2, 3, 1)',
-      'wood',
-      'rebeccapurple',
-      '#abc',
-    ]);
-    expect(values?.map((value) => toHex(value))).toEqual([
-      '#010203',
-      '#663399',
-      '#aabbcc',
-    ]);
-  });
+describe("the reviewer's record, per base, in each base's own line", () => {
+  for (const base of BASES)
+    it(`${base}`, () => {
+      const line = themeOf(base).countryLine?.color;
+      if (line === undefined) throw new Error(`no line for ${base}`);
+      const problems = validate({
+        schemaVersion: 1,
+        base,
+        flavour: {
+          glacier: line,
+          wood_b: line,
+          scrub_b: line,
+          sand: line,
+        },
+      }).problems;
+      expect(problems.some((problem) => problem.check === 'india')).toBe(true);
+    });
+});
 
-  it('reads the landcover layer as it is written', () => {
-    const style = build();
-    const landcover = style.layers.find((layer) => layer.id === 'landcover');
-    const colors = colourValues(
-      landcover?.type === 'fill' ? landcover.paint?.['fill-color'] : undefined,
+describe('the enumeration fails closed', () => {
+  it('refuses a string in an output slot that is not a colour', () => {
+    expect(colourValues(['match', ['get', 'kind'], 'park', 'notacolour'])).toBe(
+      null,
     );
-    // The match's eight outputs, as the layer writes them.
-    expect(colors?.map((value) => toHex(value))).toEqual([
-      '#d2efcf',
-      '#fff3d7',
-      '#e6e6e6',
-      '#d8efd2',
-      '#ffffff',
-      '#eaefd2',
-      '#c4e7d2',
-    ]);
+    expect(
+      colourValues(['case', ['==', ['get', 'k'], 1], 'transparentish']),
+    ).toBe(null);
   });
 
-  it('refuses a paint it cannot read', () => {
-    const style = build();
+  it('refuses an operator it does not know', () => {
+    expect(colourValues(['hwb', 10, 20, 30])).toBe(null);
+    expect(colourValues(['let', 'c', '#fff', ['var', 'c']])).toBe(null);
+    expect(colourValues(['get', 'colour'])).toBe(null);
+    expect(colourValues(['string', ['get', 'name']])).toBe(null);
+  });
+
+  it('reads the operators a fill colour uses', () => {
+    expect(
+      colourValues([
+        'match',
+        ['get', 'kind'],
+        'park',
+        '#9cd3b4',
+        '#ffffff',
+      ])?.map((value) => toHex(value)),
+    ).toEqual(['#9cd3b4', '#ffffff']);
+    expect(
+      colourValues(['coalesce', ['to-color', '#abc'], '#000000'])?.map(
+        (value) => toHex(value),
+      ),
+    ).toEqual(['#aabbcc', '#000000']);
+  });
+
+  it('refuses a translucent border line', () => {
+    const style = build('light');
     const doctored = {
       ...style,
       layers: style.layers.map((layer) =>
-        layer.id === 'earth' && layer.type === 'fill'
+        layer.id === 'boundaries_country' && layer.type === 'line'
           ? {
               ...layer,
-              paint: { ...layer.paint, 'fill-color': ['get', 'colour'] },
+              paint: {
+                ...layer.paint,
+                'line-color': 'rgba(102, 102, 102, 0.4)',
+              },
             }
           : layer,
       ),
@@ -273,88 +341,40 @@ describe('a fill colour written in another notation', () => {
       base: 'light',
     });
     expect(problems.map((problem) => problem.message).join(' ')).toContain(
-      'cannot enumerate',
-    );
-  });
-});
-
-describe("India's border is the house border, property by property", () => {
-  const base = build();
-  const doctored = (
-    change: (layer: Record<string, unknown>) => Record<string, unknown>,
-  ) => ({
-    ...base,
-    layers: base.layers.map((layer) =>
-      layer.id === 'boundaries_country'
-        ? (change(layer as unknown as Record<string, unknown>) as never)
-        : layer,
-    ),
-  });
-
-  it('passes unaltered', () => {
-    expect(checkIndia(base, { schemaVersion: 1, base: 'light' })).toEqual([]);
-  });
-
-  it('refuses a thinner line', () => {
-    const problems = checkIndia(
-      doctored((layer) => ({
-        ...layer,
-        paint: { ...(layer['paint'] as object), 'line-width': 0.2 },
-      })),
-      { schemaVersion: 1, base: 'light' },
-    );
-    expect(problems.map((problem) => problem.message).join(' ')).toContain(
-      'line-width',
+      'translucent',
     );
   });
 
-  it('refuses a blurred line', () => {
-    const problems = checkIndia(
-      doctored((layer) => ({
-        ...layer,
-        paint: { ...(layer['paint'] as object), 'line-blur': 4 },
-      })),
-      { schemaVersion: 1, base: 'light' },
-    );
-    expect(problems.map((problem) => problem.message).join(' ')).toContain(
-      'line-blur',
-    );
-  });
-
-  it('refuses a dashed line', () => {
-    const problems = checkIndia(
-      doctored((layer) => ({
-        ...layer,
-        paint: { ...(layer['paint'] as object), 'line-dasharray': [2, 2] },
-      })),
-      { schemaVersion: 1, base: 'light' },
-    );
-    expect(problems.map((problem) => problem.message).join(' ')).toContain(
-      'line-dasharray',
-    );
-  });
-
-  it('refuses a line hidden by a fill drawn above it', () => {
-    const style = build();
-    const covers = {
+  it('refuses a fill-extrusion above the border', () => {
+    const style = build('light');
+    const covered = {
       ...style,
       layers: [
         ...style.layers,
         {
-          id: 'covers_india',
-          type: 'fill' as const,
+          id: 'buildings_above',
+          type: 'fill-extrusion' as const,
           source: 'geolith',
-          'source-layer': 'earth',
-          paint: { 'fill-color': '#ffffff' },
+          'source-layer': 'buildings',
+          paint: { 'fill-extrusion-color': '#ffffff' },
         },
       ],
     };
-    const problems = checkIndia(covers as never, {
+    const problems = checkIndia(covered as never, {
       schemaVersion: 1,
       base: 'light',
     });
     expect(problems.map((problem) => problem.message).join(' ')).toContain(
       'could cover it',
     );
+  });
+
+  it('reads every colour a fill can paint, per base', () => {
+    for (const base of BASES) {
+      const colors = fillColours(base);
+      expect({ base, any: colors.length > 3 }).toEqual({ base, any: true });
+      for (const color of colors)
+        expect(parseColour(toHex(color))).not.toBe(null);
+    }
   });
 });

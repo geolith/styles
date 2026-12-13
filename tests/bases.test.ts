@@ -1,4 +1,5 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import type { LineLayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -146,8 +147,8 @@ describe('the country line is visible in both themes', () => {
       const layer = buildLayers({ schemaVersion: 1, base }).find(
         (item) => item.id === 'boundaries_country',
       );
-      const color =
-        layer?.type === 'line' ? layer.paint?.['line-color'] : undefined;
+      const line = layer as LineLayerSpecification | undefined;
+      const color = line?.paint?.['line-color'];
       expect(color).toBe(
         base === 'dark' ? '#a0a9bd' : LIGHT_THEME.countryLine?.color,
       );
