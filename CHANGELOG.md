@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/geolith/styles/compare/v0.2.0...v0.2.1) (2026-12-14)
+
+
+### Miscellaneous
+
+* **deps:** every dependency on its latest release ([a5a89f9](https://github.com/geolith/styles/commit/a5a89f9feb5f77065491b79f2b04ea6b7ba2f096))
+* **deps:** every dependency on its latest release ([33bde9e](https://github.com/geolith/styles/commit/33bde9e5653afc2bdeb6e2615c7dae45f0530a2f))
+
 ## [0.2.0](https://github.com/geolith/styles/compare/v0.1.0...v0.2.0) (2026-12-13)
 
 
