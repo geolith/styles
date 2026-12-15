@@ -1,7 +1,7 @@
 # `@geolith/styles`
 
-Base map styles for [geolith](https://geolith.app)'s vector tiles: five bases
-(`light`, `dark`, `white`, `grayscale`, `black`), a label language for each of the
+Base map styles for [geolith](https://geolith.app)'s vector tiles: six bases
+(`light`, `dark`, `white`, `grayscale`, `black`, `night`), a label language for each of the
 50 languages the tiles carry, and India drawn as the Survey of India map.
 
 A style here is **data**: a MapLibre style document (JSON) built from a small record
@@ -40,9 +40,9 @@ Keep the map's attribution control on: the tiles' licences require the credit
 
 ## The ready styles
 
-`light` and `dark` are complete `StyleSpecification` objects with a placeholder key.
-The same documents are the JSON files `@geolith/styles/light.json` and
-`@geolith/styles/dark.json`. Bind one to your tiles and key with `bindStyle`:
+`light`, `dark` and `night` are complete `StyleSpecification` objects with a placeholder
+key. The same documents are the JSON files `@geolith/styles/light.json`,
+`@geolith/styles/dark.json` and `@geolith/styles/night.json`. Bind one to your tiles and key with `bindStyle`:
 
 ```ts
 import { light, bindStyle } from '@geolith/styles';
@@ -62,7 +62,7 @@ in a browser, a Worker or Node.
 | Field                 | Values                                                      | Default         | What it does                                          |
 | --------------------- | ----------------------------------------------------------- | --------------- | ----------------------------------------------------- |
 | `schemaVersion`       | `1`                                                         | required        | The version of the record                             |
-| `base`                | `light`, `dark`, `white`, `grayscale`, `black`              | required        | The ground                                            |
+| `base`                | `light`, `dark`, `white`, `grayscale`, `black`, `night`     | required        | The ground                                            |
 | `flavour`             | a colour per Protomaps colour key                           | none            | Changes colours on the base                           |
 | `theme`               | `countryInk`, `oceanInk`, `halo`, `countryLine: { color }`  | the base's      | The colours drawn over the ground                     |
 | `lang`                | one of the 50 codes (`LANGUAGE_CODES`)                      | `en`            | The label language                                    |
@@ -104,6 +104,31 @@ MapLibre GL JS 6.15 and later draw these scripts with the browser's own fonts.
 
 A label shows the name the tile carries in that language. Where the tiles do not carry one
 yet, the label shows the place's local name.
+
+## The night look
+
+`night` is a dark map made to be read, not a dark map made darker. The land is a slate
+blue (`#313a50`), never black. The roads are darker than the land (a minor street is 1.65:1
+against it, a main road 1.69:1, a highway 1.75:1), so the network is a dark channel cut into
+it, and each class is wider than the Protomaps width, so it survives the tilt of a 3D view.
+Buildings are a little lighter than the land (`#40455f`, 1.21:1) and opaque, so the roof is
+exactly that colour and sits under the roads in attention. Water is a deep saturated blue,
+parks a green-teal. Every name is 4.5:1 or better against the grounds it sits on.
+
+It is a Protomaps flavour of this package's own (`NIGHT_FLAVOUR`, `src/night.ts`) plus the
+paint and layout a colour cannot say: road widths, uppercase and wide-spaced place and road
+names, and a soft blue-white ink for the local-script line of a place name. It draws the
+`dark` sprite sheet. The layers are the dark look's, one for one, and India's boundary layers
+are the dark look's too: only the colour of the country line differs.
+
+Two things the night look still wants from outside this package:
+
+- **A badge sprite.** The dark sprite's icons are a dark tile with a coloured pictogram. The
+  night look wants a filled round badge per class colour with a white pictogram: food
+  `#f0a04b`, shops `#e8c35a`, health `#f08a8a`, parks `#8fd17c`, culture `#f08ac0`, transport
+  and everything else pale blue. The names are already drawn in those colours, lightened.
+- **Bold.** The font stacks the API serves are Regular, Medium and Italic; the night look
+  writes neighbourhood names in Medium.
 
 ## The tile source and the key
 
