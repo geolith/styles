@@ -17,21 +17,25 @@ import type { StyleRecord } from '../src/index';
 // owner's requirement (4.5:1 for text, 1.6:1 for a minor street against the
 // land), never a value read back from the code that draws it.
 
-const LAND = '#313a50';
-const ROOF = '#40455f';
-const PARK = '#1f4d43';
-const FIELD = '#2f6b3c';
-const WATER = '#2238a0';
+const LAND = '#363f56';
+const ROOF = '#474c67';
+const PARK = '#143a31';
+const FIELD = '#285c37';
+/** The ocean, and the water of a city a touch more saturated. */
+const WATER = '#18235f';
+const CITY_WATER = '#1a2a78';
 
-/** WCAG 2 contrast of two #rrggbb colours, worked from the definition. */
+/** WCAG 2 relative luminance of a #rrggbb colour, worked from the definition. */
+function luminance(hex: string): number {
+  const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+}
+
+/** WCAG 2 contrast of two #rrggbb colours. */
 function wcag(a: string, b: string): number {
-  const luminance = (hex: string) => {
-    const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((i) => {
-      const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
   const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
@@ -136,10 +140,41 @@ describe('the ground', () => {
       );
   });
 
-  it('draws water as a hue, with the floor of luminance between it and the land', () => {
-    expect(wcag(WATER, LAND)).toBeGreaterThanOrEqual(1.1);
+  it('draws the ocean as a deep navy darker than the land, and the water of a city a touch bluer', () => {
     expect(NIGHT_FLAVOUR.water).toBe(WATER);
     expect(NIGHT_FLAVOUR.background).toBe(WATER);
+    // Darker than the land, by more than the 1.1:1 floor `validate` holds.
+    expect(luminance(WATER)).toBeLessThan(luminance(LAND));
+    expect(wcag(WATER, LAND)).toBeGreaterThanOrEqual(1.3);
+    // The city's water stays on the same side of the land, and is more saturated.
+    expect(luminance(CITY_WATER)).toBeLessThan(luminance(LAND));
+    expect(wcag(CITY_WATER, LAND)).toBeGreaterThanOrEqual(1.1);
+    expect(Number.parseInt(CITY_WATER.slice(5, 7), 16)).toBeGreaterThan(
+      Number.parseInt(WATER.slice(5, 7), 16),
+    );
+  });
+
+  it('blends from the ocean to the city water between zoom 6 and 12, on the fill and the lines', () => {
+    const ramp = [
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      6,
+      WATER,
+      12,
+      CITY_WATER,
+    ];
+    expect(paintOf('water', 'fill-color')).toEqual(ramp);
+    expect(paintOf('water_river', 'line-color')).toEqual(ramp);
+    expect(paintOf('water_stream', 'line-color')).toEqual(ramp);
+  });
+
+  it('keeps the two most saturated grounds, water and the sports field, under the names', () => {
+    // A name's ink is far brighter than either: the ratio is the margin by which
+    // the name, not the ground, is what the eye lands on.
+    for (const ground of [WATER, CITY_WATER, FIELD])
+      expect(wcag('#f4f6fb', ground)).toBeGreaterThanOrEqual(7);
+    expect(wcag(FIELD, LAND)).toBeLessThan(1.5);
   });
 
   it('puts the buildings a little above the land, opaque, so the roof is the colour named', () => {
@@ -205,6 +240,7 @@ describe('every label is 4.5:1 or better against every ground it sits on', () =>
     park: PARK,
     field: FIELD,
     water: WATER,
+    city: CITY_WATER,
   };
 
   /** Label layer, the grounds around it, besides its own halo. */
@@ -218,8 +254,8 @@ describe('every label is 4.5:1 or better against every ground it sits on', () =>
     ['earth_label_islands', ['land']],
     ['address_label', ['land', 'roof']],
     ['water_label_ocean', ['water']],
-    ['water_label_lakes', ['water']],
-    ['water_waterway_label', ['water', 'land']],
+    ['water_label_lakes', ['water', 'city']],
+    ['water_waterway_label', ['water', 'city', 'land']],
   ];
 
   for (const [id, grounds] of CLASSES)

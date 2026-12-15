@@ -16,48 +16,52 @@ import { scaleWidth } from './density';
  *
  * | Class          | Colour    | Against the land |
  * | -------------- | --------- | ---------------- |
- * | land           | `#313a50` | 1.00             |
- * | building roof  | `#40455f` | 1.21             |
- * | water          | `#2238a0` | 1.12             |
- * | park           | `#1f4d43` | 1.19             |
- * | minor street   | `#101219` | 1.65             |
- * | main road      | `#0d0f15` | 1.69             |
- * | highway        | `#08090d` | 1.75             |
+ * | land           | `#363f56` | 1.00             |
+ * | building roof  | `#474c67` | 1.25             |
+ * | ocean          | `#18235f` | 1.39             |
+ * | city water     | `#1a2a78` | 1.22             |
+ * | park           | `#143a31` | 1.19             |
+ * | minor street   | `#171a24` | 1.66             |
+ * | main road      | `#0f1118` | 1.80             |
+ * | highway        | `#090a0f` | 1.89             |
  */
-const LAND = '#313a50';
-const WATER = '#2238a0';
-const ROOF = '#40455f';
-const PARK = '#1f4d43';
-const FIELD = '#2f6b3c';
-const MINOR = '#101219';
-const MAJOR = '#0d0f15';
-const HIGHWAY = '#08090d';
+const LAND = '#363f56';
+/** The ocean and every large water: a deep navy, darker than the land, the calmest area of a world view. */
+const WATER = '#18235f';
+/** Water in a city, a touch more saturated than the ocean; the water layers blend to it between zoom 6 and 12. */
+const CITY_WATER = '#1a2a78';
+const ROOF = '#474c67';
+const PARK = '#143a31';
+const FIELD = '#285c37';
+const MINOR = '#171a24';
+const MAJOR = '#0f1118';
+const HIGHWAY = '#090a0f';
 /** The edge of a road: the land colour, so a road is cut cleanly out of whatever it crosses. */
 const EDGE = LAND;
 /** A tunnel is a road under the ground: lighter than a surface road, still darker than the land. */
-const TUNNEL = '#1f2535';
+const TUNNEL = '#222839';
 
 export const NIGHT_FLAVOUR: Flavor = {
   background: WATER,
   earth: LAND,
   park_a: PARK,
   park_b: PARK,
-  hospital: '#453f5c',
-  industrial: '#2b3347',
-  school: '#383f5a',
-  wood_a: '#1c4a3e',
-  wood_b: '#1c4a3e',
-  pedestrian: '#383f58',
+  hospital: '#4a4461',
+  industrial: '#30384c',
+  school: '#3d4561',
+  wood_a: '#12362d',
+  wood_b: '#12362d',
+  pedestrian: '#3d445d',
   scrub_a: '#2a4c46',
   scrub_b: '#2a4c46',
-  glacier: '#3b4459',
-  sand: '#393e4f',
-  beach: '#3c4054',
-  aerodrome: '#2b3246',
+  glacier: '#404960',
+  sand: '#3e4355',
+  beach: '#41455a',
+  aerodrome: '#2f364b',
   runway: '#1c202c',
   water: WATER,
   zoo: '#27483f',
-  military: '#2d3347',
+  military: '#323850',
 
   tunnel_other_casing: EDGE,
   tunnel_minor_casing: EDGE,
@@ -70,7 +74,7 @@ export const NIGHT_FLAVOUR: Flavor = {
   tunnel_major: TUNNEL,
   tunnel_highway: TUNNEL,
 
-  pier: '#3c4660',
+  pier: '#414b66',
   buildings: ROOF,
 
   minor_service_casing: EDGE,
@@ -106,7 +110,7 @@ export const NIGHT_FLAVOUR: Flavor = {
   roads_label_minor_halo: MINOR,
   roads_label_major: '#f4f6fb',
   roads_label_major_halo: MAJOR,
-  ocean_label: '#a9bbf7',
+  ocean_label: '#9db0ef',
   subplace_label: '#f4f6fb',
   subplace_label_halo: '#1a2030',
   city_label: '#f4f6fb',
@@ -128,22 +132,22 @@ export const NIGHT_FLAVOUR: Flavor = {
   pois: {
     tangerine: '#f5b36b', // food and drink
     blue: '#ecca62', // shops
-    red: '#f6a6a6', // health (the tiles' poi kinds hold none yet)
-    pink: '#f4a3c4', // culture
+    red: '#f9b1b1', // health (the tiles' poi kinds hold none yet)
+    pink: '#f7b0cd', // culture
     green: '#9bd988', // parks and nature
-    lapis: '#a8bcf6', // transport
+    lapis: '#b2c4f8', // transport
     slategray: '#b9c1d6', // civic
     turquoise: '#a2d4ee', // anything else
   },
 
   landcover: {
-    grassland: '#324052',
-    barren: '#363b4e',
-    urban_area: '#363c52',
-    farmland: '#324053',
-    glacier: '#3b4459',
-    scrub: '#313f51',
-    forest: '#2e4352',
+    grassland: '#37455a',
+    barren: '#3b4054',
+    urban_area: '#3b4158',
+    farmland: '#37455a',
+    glacier: '#404960',
+    scrub: '#364456',
+    forest: '#324858',
   },
 };
 
@@ -207,6 +211,17 @@ function withLocalInk(node: unknown, ink: string): unknown {
   return node.map((part) => withLocalInk(part, ink));
 }
 
+/** The colour of water at a zoom: the ocean's navy in a world view, the city's blue close in. */
+const waterByZoom: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  6,
+  WATER,
+  12,
+  CITY_WATER,
+];
+
 /** A layer with some layout and paint properties replaced. */
 function patch(
   layer: LayerSpecification,
@@ -259,6 +274,11 @@ function nightLayer(layer: LayerSpecification): LayerSpecification {
   switch (layer.id) {
     case 'buildings':
       return patch(layer, {}, { 'fill-opacity': 1 });
+    case 'water':
+      return patch(layer, {}, { 'fill-color': waterByZoom });
+    case 'water_river':
+    case 'water_stream':
+      return patch(layer, {}, { 'line-color': waterByZoom });
     case 'landuse_urban_green':
       return patch(layer, {}, { 'fill-color': FIELD, 'fill-opacity': 1 });
     case 'roads_labels_minor':

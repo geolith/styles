@@ -108,12 +108,14 @@ yet, the label shows the place's local name.
 ## The night look
 
 `night` is a dark map made to be read, not a dark map made darker. The land is a slate
-blue (`#313a50`), never black. The roads are darker than the land (a minor street is 1.65:1
-against it, a main road 1.69:1, a highway 1.75:1), so the network is a dark channel cut into
+blue (`#363f56`), never black. The roads are darker than the land (a minor street is 1.66:1
+against it, a main road 1.80:1, a highway 1.89:1), so the network is a dark channel cut into
 it, and each class is wider than the Protomaps width, so it survives the tilt of a 3D view.
-Buildings are a little lighter than the land (`#40455f`, 1.21:1) and opaque, so the roof is
-exactly that colour and sits under the roads in attention. Water is a deep saturated blue,
-parks a green-teal. Every name is 4.5:1 or better against the grounds it sits on.
+Buildings are a little lighter than the land (`#474c67`, 1.25:1) and opaque, so the roof is
+exactly that colour and sits under the roads in attention. The ocean is a deep navy
+(`#18235f`), darker than the land and the calmest area of a world view; water in a city is a
+touch bluer (`#1a2a78`), the two blended between zoom 6 and 12. Parks are a deep green-teal.
+Every name is 4.5:1 or better against the grounds it sits on.
 
 It is a Protomaps flavour of this package's own (`NIGHT_FLAVOUR`, `src/night.ts`) plus the
 paint and layout a colour cannot say: road widths, uppercase and wide-spaced place and road
@@ -124,9 +126,8 @@ are the dark look's too: only the colour of the country line differs.
 Two things the night look still wants from outside this package:
 
 - **A badge sprite.** The dark sprite's icons are a dark tile with a coloured pictogram. The
-  night look wants a filled round badge per class colour with a white pictogram: food
-  `#f0a04b`, shops `#e8c35a`, health `#f08a8a`, parks `#8fd17c`, culture `#f08ac0`, transport
-  and everything else pale blue. The names are already drawn in those colours, lightened.
+  night look wants a filled round badge per class colour with a white pictogram (the table
+  is in pull request #26). The names are already drawn in those colours, lightened.
 - **Bold.** The font stacks the API serves are Regular, Medium and Italic; the night look
   writes neighbourhood names in Medium.
 

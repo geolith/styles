@@ -118,16 +118,16 @@ export const BLACK_THEME: Theme = {
 };
 
 /**
- * The night theme: the night ground (`#313a50`), a country line at 5.8:1 on it
- * and 3.3:1 on the brightest ground under it, and inks that read at 6:1 or
- * better on the land.
+ * The night theme: the night ground (`#363f56`), a country line at 4.2:1 on it
+ * and 3:1 or better on the brightest ground under it, and inks that read at
+ * 6:1 or better on the land.
  */
 export const NIGHT_THEME: Theme = {
   base: 'night',
-  countryLine: { color: '#aab6de', width: COUNTRY_WIDTH },
+  countryLine: { color: '#929fd0', width: COUNTRY_WIDTH },
   countryInk: '#d2d9ef',
-  oceanInk: '#a9bbf7',
-  halo: '#313a50',
+  oceanInk: '#9db0ef',
+  halo: '#363f56',
 };
 
 /**
