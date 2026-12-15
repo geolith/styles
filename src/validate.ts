@@ -1,8 +1,8 @@
-import { namedFlavor } from '@protomaps/basemaps';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { contrast } from './contrast';
+import { flavourFor } from './flavours';
 import {
   colourValues,
   composite,
@@ -223,7 +223,7 @@ export function checkSchema(record: unknown): Problem[] {
     else {
       const keys = new Set(
         Object.keys(
-          namedFlavor(
+          flavourFor(
             BASES.includes(base as BaseName) ? (base as BaseName) : 'light',
           ),
         ),

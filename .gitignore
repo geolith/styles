@@ -27,3 +27,6 @@ playwright-report/
 
 # Cached tile ranges for the render comparison.
 .cache/
+
+# Pictures and scratch output of the night look.
+target/

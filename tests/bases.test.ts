@@ -16,7 +16,8 @@ import {
 } from '../src/index';
 import type { StyleRecord } from '../src/index';
 
-// The five Protomaps flavours a record may build on. Each one compiles, each
+// The six grounds a record may build on: five Protomaps flavours and this
+// package's night flavour. Each one compiles, each
 // one validates against the MapLibre spec, and each one carries a theme of its
 // own — white, greyscale and black are not aliases of light and dark: their
 // halo is the ground the label contrast is measured against.
@@ -45,7 +46,7 @@ function wcag(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('the five bases', () => {
+describe('the six bases', () => {
   it('build a different ground', () => {
     const grounds = BASES.map((base) =>
       JSON.stringify(buildLayers({ schemaVersion: 1, base })),
@@ -66,6 +67,7 @@ describe('the five bases', () => {
     expect(style({ base: 'white' }).sprite).toContain('/light');
     expect(style({ base: 'grayscale' }).sprite).toContain('/light');
     expect(style({ base: 'black' }).sprite).toContain('/dark');
+    expect(style({ base: 'night' }).sprite).toContain('/dark');
   });
 
   it('each carry their own theme, and a base outside the five throws', () => {

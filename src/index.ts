@@ -38,6 +38,8 @@ export {
   toHex,
 } from './paint-colours';
 export type { Rgba } from './paint-colours';
+export { flavourFor } from './flavours';
+export { NIGHT_FLAVOUR, nightLayers } from './night';
 export { withDensity, withRoadWeight } from './density';
 export type { Density, LabelDensity, PoiDensity, RoadWeight } from './density';
 export {
@@ -94,6 +96,7 @@ export {
   DARK_THEME,
   GRAYSCALE_THEME,
   LIGHT_THEME,
+  NIGHT_THEME,
   WHITE_THEME,
   themeOf,
 } from './theme';
@@ -110,6 +113,7 @@ export {
   hostedSprite,
   houseRecord,
   light,
+  night,
   spriteUrl,
   themeFor,
 } from './style';

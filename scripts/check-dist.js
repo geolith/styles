@@ -20,6 +20,7 @@ const EXPECTED = [
   'dark',
   'hostedFonts',
   'light',
+  'night',
   'styleRecordSchema',
   'validate',
 ];
@@ -86,7 +87,7 @@ for (const [name, style] of Object.entries(styles.STYLES)) {
 
 // The record's schema is the one a form or a model holds to.
 const schema = styles.styleRecordSchema;
-if (schema.properties.base.enum.length !== 5) failures.push('schema: bases');
+if (schema.properties.base.enum.length !== 6) failures.push('schema: bases');
 if (schema.properties.lang.enum.length !== 50)
   failures.push('schema: languages');
 

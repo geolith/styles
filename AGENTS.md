@@ -1,7 +1,7 @@
 # AGENTS.md — `@geolith/styles`
 
-One package for the styles geolith's maps draw: a light and a dark base, the 50
-label languages the tiles carry, the Survey of India rule, and the tile source a
+One package for the styles geolith's maps draw: a light, a dark and a night look,
+the 50 label languages the tiles carry, the Survey of India rule, and the tile source a
 map reads. `CLAUDE.md` is a symlink to this file.
 
 The package decides nothing about a page, a route or a product: a style is data
@@ -13,7 +13,7 @@ the tiles, the key and the few label points English needs.
 | Command            | What it must do                                                          |
 | ------------------ | ------------------------------------------------------------------------ |
 | `pnpm test`        | unit tests, exit 0                                                       |
-| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the two JSONs                        |
+| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the three JSONs                      |
 | `pnpm lint`        | `vp lint`, type-aware, over the whole repo: 0 warnings, 0 errors, exit 0 |
 | `pnpm format`      | oxfmt check, exit 0                                                      |
 | `pnpm typecheck`   | `tsc` on `src`, `tests` and `scripts`, exit 0                            |
@@ -69,15 +69,15 @@ pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 
 ### Gates
 
-| Command                                | Exit | Note                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                            | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                    |
-| `pnpm format`                          | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                        |
-| `pnpm typecheck`                       | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                 |
-| `pnpm test`                            | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                               |
-| `pnpm build`                           | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
-| `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                              |
-| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                         |
+| Command                                | Exit | Note                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                            | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                      |
+| `pnpm format`                          | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                          |
+| `pnpm typecheck`                       | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                   |
+| `pnpm test`                            | 0    | 428 tests                                                                                                                                                                                                                                                                                                                                                 |
+| `pnpm build`                           | 0    | `vp pack`, the three style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
+| `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                                |
+| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                           |
 
 **A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
 aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB
@@ -128,16 +128,18 @@ open (`chore(main): release X.Y.Z`). To release:
 
 ## Where the facts live
 
-| Question                              | File                    |
-| ------------------------------------- | ----------------------- |
-| What a style is built from            | `src/style.ts`          |
-| The 50 languages and their scripts    | `src/language.ts`       |
-| India's boundary rule                 | `src/india.ts`          |
-| The tile source and the key rules     | `src/source.ts`         |
-| The colours over the Protomaps ground | `src/theme.ts`          |
-| The English label rules               | `src/english.ts`        |
-| The country line, oceans, water zoom  | `src/labels.ts`         |
-| What the tiles may lack               | `src/tile-fallbacks.ts` |
+| Question                               | File                    |
+| -------------------------------------- | ----------------------- |
+| What a style is built from             | `src/style.ts`          |
+| The 50 languages and their scripts     | `src/language.ts`       |
+| India's boundary rule                  | `src/india.ts`          |
+| The tile source and the key rules      | `src/source.ts`         |
+| The colours over the Protomaps ground  | `src/theme.ts`          |
+| The night look's own flavour and paint | `src/night.ts`          |
+| Which flavour a base builds on         | `src/flavours.ts`       |
+| The English label rules                | `src/english.ts`        |
+| The country line, oceans, water zoom   | `src/labels.ts`         |
+| What the tiles may lack                | `src/tile-fallbacks.ts` |
 
 <!-- house:js:start v=5afe7373cb96ded6b5595b4537bc9e65f78de86e9ac15907b143e86de5782aac -->
 
