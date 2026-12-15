@@ -48,6 +48,7 @@ const FILLS_UNDER_BORDER: Readonly<Record<BaseName, readonly string[]>> = {
   white: COMMON_FILLS,
   grayscale: COMMON_FILLS,
   black: COMMON_FILLS,
+  night: ['background', 'earth', 'landcover', ...COMMON_FILLS.slice(2)],
 };
 
 /**
@@ -123,6 +124,24 @@ const FILL_KEYS: Readonly<Record<BaseName, readonly string[]>> = {
     'aerodrome',
     'glacier',
     'hospital',
+    'park_a',
+    'park_b',
+    'pedestrian',
+    'sand',
+    'school',
+    'scrub_a',
+    'scrub_b',
+    'wood_a',
+    'wood_b',
+    'zoo',
+  ],
+  night: [
+    'aerodrome',
+    'beach',
+    'buildings',
+    'glacier',
+    'hospital',
+    'industrial',
     'park_a',
     'park_b',
     'pedestrian',

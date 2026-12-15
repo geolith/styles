@@ -1,8 +1,10 @@
-import { layers, namedFlavor } from '@protomaps/basemaps';
+import { layers } from '@protomaps/basemaps';
 import type { Flavor } from '@protomaps/basemaps';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { withDensity, withRoadWeight } from './density';
+import { flavourFor } from './flavours';
+import { nightLayers } from './night';
 import {
   LABEL_SOURCE,
   englishLabelLayers,
@@ -64,7 +66,7 @@ export interface BuildOptions {
 
 /** The flavour a record builds on: the base, with any colour the record names. */
 export function flavourOf(record: StyleRecord): Flavor {
-  const base = namedFlavor(record.base);
+  const base = flavourFor(record.base);
   if (record.flavour === undefined) return base;
   return { ...base, ...record.flavour } as Flavor;
 }
@@ -102,7 +104,8 @@ export function themeFor(record: StyleRecord): Theme {
  *
  * Every rule is a separate step over the same layer list, in this order: the
  * Protomaps ground of the record's flavour, the tile fallbacks, India's
- * boundary filter, the theme's country line, the ocean names, the water zoom,
+ * boundary filter, the theme's country line, the night look's own paint (the
+ * `night` base only), the ocean names, the water zoom,
  * the densities, the road weight, then the English label replacement. A rule
  * the record leaves at its default leaves the list exactly as it was, so a
  * default record compiles to the document the sites shipped before this
@@ -129,6 +132,7 @@ export function buildLayers(
     out = singleNames(out, lang);
   out = soiBoundaries(out);
   out = countryLine(out, theme);
+  if (record.base === 'night') out = nightLayers(out);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
   if ((options.lakes ?? 'regional') === 'regional') out = laterWaterLabels(out);
   out = withDensity(out, record.density);
@@ -148,9 +152,11 @@ export function hostedSprite(base: BaseName): string {
   return `${API_ORIGIN}/v1/sprites/${spriteName(base)}`;
 }
 
-/** The sprite a base draws: the five colours share two sprite sheets. */
+/** The sprite a base draws: the six grounds share two sprite sheets. */
 function spriteName(base: BaseName): 'light' | 'dark' {
-  return base === 'dark' || base === 'black' ? 'dark' : 'light';
+  return base === 'dark' || base === 'black' || base === 'night'
+    ? 'dark'
+    : 'light';
 }
 
 /** The glyph URL a site serves: `/basemap/fonts/…`. */
@@ -251,8 +257,20 @@ export const dark: StyleSpecification = buildStyle(houseRecord('dark'), {
   source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
 });
 
-/** The two house styles by name. */
-export const STYLES: Readonly<Record<'light' | 'dark', StyleSpecification>> = {
+/**
+ * The house night style; see {@link light}. It draws the dark sprite sheet,
+ * whose badges are the dark look's: see the README for what the night look
+ * still wants from a sprite.
+ */
+export const night: StyleSpecification = buildStyle(houseRecord('night'), {
+  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+});
+
+/** The three house styles by name. */
+export const STYLES: Readonly<
+  Record<'light' | 'dark' | 'night', StyleSpecification>
+> = {
   light,
   dark,
+  night,
 };

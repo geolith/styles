@@ -3,11 +3,12 @@
 // package exports. Run by `pnpm build` after `vp pack`.
 import { writeFileSync } from 'node:fs';
 
-import { dark, light, styleRecordSchema } from '../dist/index.js';
+import { dark, light, night, styleRecordSchema } from '../dist/index.js';
 
 for (const [name, value] of /** @type {[string, unknown][]} */ ([
   ['light', light],
   ['dark', dark],
+  ['night', night],
 ])) {
   writeFileSync(
     new URL(`../dist/${name}.json`, import.meta.url),
