@@ -108,13 +108,16 @@ yet, the label shows the place's local name.
 ## The night look
 
 `night` is a dark map made to be read, not a dark map made darker. The land is a slate
-blue (`#363f56`), never black. The roads are darker than the land (a minor street is 1.66:1
-against it, a main road 1.80:1, a highway 1.89:1), so the network is a dark channel cut into
-it, and each class is wider than the Protomaps width, so it survives the tilt of a 3D view.
+blue (`#363f56`), never black. The roads are darker than the land (a minor street is 1.50:1
+against it, a main road 1.65:1, a highway 1.80:1), so the network is a dark channel cut into
+it without a heavy lattice, and each class is wider than the Protomaps width, so it survives
+the tilt of a 3D view.
 Buildings are a little lighter than the land (`#474c67`, 1.25:1) and opaque, so the roof is
 exactly that colour and sits under the roads in attention. The ocean is a deep navy
-(`#18235f`), darker than the land and the calmest area of a world view; water in a city is a
-touch bluer (`#1a2a78`), the two blended between zoom 6 and 12. Parks are a deep green-teal.
+(`#18235f`), darker than the land (1.39:1) and the calmest area of a world view; water in a
+city (`#1d2552`) is the same lightness with less chroma, the two blended between zoom 6 and
+12, so a river never outshouts a road or a name. Parks are a muted green as light as the land,
+so a minor street keeps 1.5:1 against them.
 Every name is 4.5:1 or better against the grounds it sits on.
 
 It is a Protomaps flavour of this package's own (`NIGHT_FLAVOUR`, `src/night.ts`) plus the

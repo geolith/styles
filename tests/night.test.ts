@@ -14,16 +14,18 @@ import type { StyleRecord } from '../src/index';
 
 // The night look, measured. Every ratio below is worked from the WCAG 2
 // definition on hex colours written here by hand, and every threshold is the
-// owner's requirement (4.5:1 for text, 1.6:1 for a minor street against the
-// land), never a value read back from the code that draws it.
+// owner's requirement (4.5:1 for text, 7:1 for a water name, a minor street
+// about 1.5:1 against the land, water 1.25:1 or more), never a value read back
+// from the code that draws it.
 
 const LAND = '#363f56';
 const ROOF = '#474c67';
-const PARK = '#143a31';
+const PARK = '#244638';
+const WOOD = '#224333';
 const FIELD = '#285c37';
-/** The ocean, and the water of a city a touch more saturated. */
+/** The ocean, and the water of a city: the same lightness, less chroma. */
 const WATER = '#18235f';
-const CITY_WATER = '#1a2a78';
+const CITY_WATER = '#1d2552';
 
 /** WCAG 2 relative luminance of a #rrggbb colour, worked from the definition. */
 function luminance(hex: string): number {
@@ -32,6 +34,14 @@ function luminance(hex: string): number {
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+}
+
+/** The spread of a #rrggbb colour's channels, a plain measure of how colourful it is. */
+function spread(hex: string): number {
+  const channels = [1, 3, 5].map((i) =>
+    Number.parseInt(hex.slice(i, i + 2), 16),
+  );
+  return Math.max(...channels) - Math.min(...channels);
 }
 
 /** WCAG 2 contrast of two #rrggbb colours. */
@@ -132,7 +142,7 @@ describe('the ground', () => {
       'highway',
       'link',
     ] as const)
-      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeGreaterThan(1.6);
+      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeGreaterThan(1.4);
     // Darker, not lighter: the road's channel is below the land's tone.
     for (const road of ['minor_a', 'major', 'highway'] as const)
       expect(Number.parseInt(NIGHT_FLAVOUR[road].slice(1, 3), 16)).toBeLessThan(
@@ -140,18 +150,19 @@ describe('the ground', () => {
       );
   });
 
-  it('draws the ocean as a deep navy darker than the land, and the water of a city a touch bluer', () => {
+  it('draws the ocean as a deep navy darker than the land, and the water of a city no louder', () => {
     expect(NIGHT_FLAVOUR.water).toBe(WATER);
     expect(NIGHT_FLAVOUR.background).toBe(WATER);
-    // Darker than the land, by more than the 1.1:1 floor `validate` holds.
-    expect(luminance(WATER)).toBeLessThan(luminance(LAND));
-    expect(wcag(WATER, LAND)).toBeGreaterThanOrEqual(1.3);
-    // The city's water stays on the same side of the land, and is more saturated.
-    expect(luminance(CITY_WATER)).toBeLessThan(luminance(LAND));
-    expect(wcag(CITY_WATER, LAND)).toBeGreaterThanOrEqual(1.1);
-    expect(Number.parseInt(CITY_WATER.slice(5, 7), 16)).toBeGreaterThan(
-      Number.parseInt(WATER.slice(5, 7), 16),
-    );
+    // Darker than the land at every zoom, and 1.25:1 or more against it so water still reads.
+    for (const water of [WATER, CITY_WATER]) {
+      expect(luminance(water)).toBeLessThan(luminance(LAND));
+      expect(wcag(water, LAND), water).toBeGreaterThanOrEqual(1.25);
+    }
+    // The city's water is the ocean's value, not brighter and with less chroma
+    // (the earlier city blue, #1a2a78, was 1.22:1 and 23 channel steps louder).
+    expect(luminance(CITY_WATER)).toBeLessThanOrEqual(luminance(WATER));
+    expect(wcag(CITY_WATER, WATER)).toBeLessThan(1.05);
+    expect(spread(CITY_WATER)).toBeLessThan(spread(WATER));
   });
 
   it('blends from the ocean to the city water between zoom 6 and 12, on the fill and the lines', () => {
@@ -187,30 +198,47 @@ describe('the ground', () => {
 });
 
 describe('the road network reads against the land and against the roofs', () => {
-  const classes = [
-    'other',
-    'minor_a',
-    'minor_service',
-    'major',
-    'link',
-    'highway',
-  ] as const;
-
-  it('minor streets are 1.6:1 or more against the land, main roads more', () => {
-    expect(wcag(NIGHT_FLAVOUR.minor_a, LAND)).toBeGreaterThanOrEqual(1.6);
-    expect(wcag(NIGHT_FLAVOUR.minor_service, LAND)).toBeGreaterThanOrEqual(1.6);
-    expect(wcag(NIGHT_FLAVOUR.other, LAND)).toBeGreaterThanOrEqual(1.6);
-    expect(wcag(NIGHT_FLAVOUR.major, LAND)).toBeGreaterThan(
-      wcag(NIGHT_FLAVOUR.minor_a, LAND),
-    );
-    expect(wcag(NIGHT_FLAVOUR.highway, LAND)).toBeGreaterThan(
-      wcag(NIGHT_FLAVOUR.major, LAND),
-    );
+  it('against the land a minor street is about 1.5:1, a main road about 1.65, a highway about 1.8', () => {
+    for (const road of ['minor_a', 'minor_service', 'other'] as const) {
+      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeGreaterThanOrEqual(
+        1.45,
+      );
+      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeLessThanOrEqual(1.55);
+    }
+    for (const road of ['major', 'link'] as const) {
+      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeGreaterThanOrEqual(1.6);
+      expect(wcag(NIGHT_FLAVOUR[road], LAND), road).toBeLessThanOrEqual(1.7);
+    }
+    expect(wcag(NIGHT_FLAVOUR.highway, LAND)).toBeGreaterThanOrEqual(1.75);
+    expect(wcag(NIGHT_FLAVOUR.highway, LAND)).toBeLessThanOrEqual(1.85);
   });
 
-  it('every class is at least 1.9:1 against a roof: the roads are the strongest line', () => {
-    for (const road of classes)
-      expect(wcag(NIGHT_FLAVOUR[road], ROOF), road).toBeGreaterThanOrEqual(1.9);
+  it('a minor street inside a park or a wood is 1.4:1 or more against it', () => {
+    for (const ground of [PARK, WOOD])
+      for (const road of ['minor_a', 'minor_service', 'other'] as const)
+        expect(
+          wcag(NIGHT_FLAVOUR[road], ground),
+          `${road} on ${ground}`,
+        ).toBeGreaterThanOrEqual(1.4);
+    expect(NIGHT_FLAVOUR.park_a).toBe(PARK);
+    expect(NIGHT_FLAVOUR.wood_a).toBe(WOOD);
+  });
+
+  it('a tunnel is lighter than a surface street and darker than the land', () => {
+    const tunnel = NIGHT_FLAVOUR.tunnel_minor;
+    expect(luminance(tunnel)).toBeGreaterThan(luminance(NIGHT_FLAVOUR.minor_a));
+    expect(luminance(tunnel)).toBeLessThan(luminance(LAND));
+  });
+
+  it('against a roof a minor street is 1.85:1 or more, a main road 2.0, a highway 2.2: the roads stay the strongest line', () => {
+    // Worked by hand: 1.87, 2.06 and 2.24.
+    for (const road of ['other', 'minor_a', 'minor_service'] as const)
+      expect(wcag(NIGHT_FLAVOUR[road], ROOF), road).toBeGreaterThanOrEqual(
+        1.85,
+      );
+    for (const road of ['major', 'link'] as const)
+      expect(wcag(NIGHT_FLAVOUR[road], ROOF), road).toBeGreaterThanOrEqual(2.0);
+    expect(wcag(NIGHT_FLAVOUR.highway, ROOF)).toBeGreaterThanOrEqual(2.2);
   });
 
   it('classes differ by width first: at zoom 15 a minor street is 3 px, a main road 4.8, a highway 7.5', () => {
@@ -274,6 +302,22 @@ describe('every label is 4.5:1 or better against every ground it sits on', () =>
           `${id} on ${ground}`,
         ).toBeGreaterThanOrEqual(4.5);
     });
+
+  it('a water name is 7:1 or better on the water it sits on, 4.5:1 on the land beside a river', () => {
+    for (const id of [
+      'water_label_ocean',
+      'water_label_lakes',
+      'water_waterway_label',
+    ])
+      for (const ground of [WATER, CITY_WATER])
+        expect(
+          wcag(String(paintOf(id, 'text-color')), ground),
+          `${id} on ${ground}`,
+        ).toBeGreaterThanOrEqual(7);
+    expect(
+      wcag(String(paintOf('water_waterway_label', 'text-color')), LAND),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
 
   it('the shield number is on the sprite shield, which is #000000', () => {
     expect(

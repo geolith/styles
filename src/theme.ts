@@ -126,7 +126,7 @@ export const NIGHT_THEME: Theme = {
   base: 'night',
   countryLine: { color: '#929fd0', width: COUNTRY_WIDTH },
   countryInk: '#d2d9ef',
-  oceanInk: '#9db0ef',
+  oceanInk: '#a3b5f1',
   halo: '#363f56',
 };
 

@@ -19,27 +19,34 @@ import { scaleWidth } from './density';
  * | land           | `#363f56` | 1.00             |
  * | building roof  | `#474c67` | 1.25             |
  * | ocean          | `#18235f` | 1.39             |
- * | city water     | `#1a2a78` | 1.22             |
- * | park           | `#143a31` | 1.19             |
- * | minor street   | `#171a24` | 1.66             |
- * | main road      | `#0f1118` | 1.80             |
- * | highway        | `#090a0f` | 1.89             |
+ * | city water     | `#1d2552` | 1.39             |
+ * | park           | `#244638` | 1.00             |
+ * | minor street   | `#1e2330` | 1.50             |
+ * | main road      | `#171a25` | 1.65             |
+ * | highway        | `#0f1118` | 1.80             |
+ *
+ * Water is the one ground that is darker than the land at every zoom, and it
+ * never gets louder than the ocean: the ramp from the ocean to the city ends on
+ * a navy with less chroma and the same lightness. A park is as light as the
+ * land and differs by hue, so a minor street keeps 1.5 against it too.
  */
 const LAND = '#363f56';
 /** The ocean and every large water: a deep navy, darker than the land, the calmest area of a world view. */
 const WATER = '#18235f';
-/** Water in a city, a touch more saturated than the ocean; the water layers blend to it between zoom 6 and 12. */
-const CITY_WATER = '#1a2a78';
+/** Water in a city: the ocean's lightness with less chroma; the water layers blend to it between zoom 6 and 12. */
+const CITY_WATER = '#1d2552';
 const ROOF = '#474c67';
-const PARK = '#143a31';
+const PARK = '#244638';
+/** Woods: a shade under the park, still 1.4 or more against a minor street. */
+const WOOD = '#224333';
 const FIELD = '#285c37';
-const MINOR = '#171a24';
-const MAJOR = '#0f1118';
-const HIGHWAY = '#090a0f';
+const MINOR = '#1e2330';
+const MAJOR = '#171a25';
+const HIGHWAY = '#0f1118';
 /** The edge of a road: the land colour, so a road is cut cleanly out of whatever it crosses. */
 const EDGE = LAND;
 /** A tunnel is a road under the ground: lighter than a surface road, still darker than the land. */
-const TUNNEL = '#222839';
+const TUNNEL = '#272d3e';
 
 export const NIGHT_FLAVOUR: Flavor = {
   background: WATER,
@@ -49,8 +56,8 @@ export const NIGHT_FLAVOUR: Flavor = {
   hospital: '#4a4461',
   industrial: '#30384c',
   school: '#3d4561',
-  wood_a: '#12362d',
-  wood_b: '#12362d',
+  wood_a: WOOD,
+  wood_b: WOOD,
   pedestrian: '#3d445d',
   scrub_a: '#2a4c46',
   scrub_b: '#2a4c46',
@@ -110,7 +117,7 @@ export const NIGHT_FLAVOUR: Flavor = {
   roads_label_minor_halo: MINOR,
   roads_label_major: '#f4f6fb',
   roads_label_major_halo: MAJOR,
-  ocean_label: '#9db0ef',
+  ocean_label: '#a3b5f1',
   subplace_label: '#f4f6fb',
   subplace_label_halo: '#1a2030',
   city_label: '#f4f6fb',
