@@ -1,7 +1,7 @@
 # AGENTS.md — `@geolith/styles`
 
-One package for the styles geolith's maps draw: a light and a dark base, the 50
-label languages the tiles carry, the Survey of India rule, and the tile source a
+One package for the styles geolith's maps draw: a light, a dark and a night look,
+the 50 label languages the tiles carry, the Survey of India rule, and the tile source a
 map reads. `CLAUDE.md` is a symlink to this file.
 
 The package decides nothing about a page, a route or a product: a style is data
@@ -13,7 +13,7 @@ the tiles, the key and the few label points English needs.
 | Command            | What it must do                                                          |
 | ------------------ | ------------------------------------------------------------------------ |
 | `pnpm test`        | unit tests, exit 0                                                       |
-| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the two JSONs                        |
+| `pnpm build`       | `dist/index.js`, `dist/index.d.ts`, the three JSONs                      |
 | `pnpm lint`        | `vp lint`, type-aware, over the whole repo: 0 warnings, 0 errors, exit 0 |
 | `pnpm format`      | oxfmt check, exit 0                                                      |
 | `pnpm typecheck`   | `tsc` on `src`, `tests` and `scripts`, exit 0                            |
@@ -69,15 +69,15 @@ pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm build
 
 ### Gates
 
-| Command                                | Exit | Note                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`                            | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                    |
-| `pnpm format`                          | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                        |
-| `pnpm typecheck`                       | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                 |
-| `pnpm test`                            | 0    | 335 tests                                                                                                                                                                                                                                                                                                                                               |
-| `pnpm build`                           | 0    | `vp pack`, the two style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
-| `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                              |
-| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                         |
+| Command                                | Exit | Note                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                            | 0    | `vp lint`: the house gate, type-aware, over the whole repo, 0 warnings and 0 errors. No skipped file                                                                                                                                                                                                                                                      |
+| `pnpm format`                          | 0    | `vp fmt --check`                                                                                                                                                                                                                                                                                                                                          |
+| `pnpm typecheck`                       | 0    | `tsc` over `src`, `tests` and `scripts`                                                                                                                                                                                                                                                                                                                   |
+| `pnpm test`                            | 0    | 428 tests                                                                                                                                                                                                                                                                                                                                                 |
+| `pnpm build`                           | 0    | `vp pack`, the three style JSONs, the record schema, then `scripts/check-dist.js` on the built entry: every base × 12 variants, and a **network check** that the default glyph and sprite URLs answer a foreign `Origin` with 200, `Access-Control-Allow-Origin: *` and the right type. `--skip-network` skips it and prints `SKIPPED`; nothing else does |
+| `node scripts/foreign-origin-proof.js` | 0    | a real browser and a page on another origin, MapLibre GL JS 6.22: loads the API's glyph range and draws Latin and Indic labels. It is not a hosted-tiles map: that needs a publishable key                                                                                                                                                                |
+| `node scripts/browser-proof.js`        | 0    | loads the built `dist/index.js` in a real browser with no polyfill and calls `validate()` on a valid and an invalid record: zero console errors                                                                                                                                                                                                           |
 
 **A lesson about the type-aware linter.** For a while `vp lint tests/bases.test.ts`
 aborted with `tsrs: the arena address range is exhausted` (about 29 GiB of a 32 GiB
@@ -128,18 +128,20 @@ open (`chore(main): release X.Y.Z`). To release:
 
 ## Where the facts live
 
-| Question                              | File                    |
-| ------------------------------------- | ----------------------- |
-| What a style is built from            | `src/style.ts`          |
-| The 50 languages and their scripts    | `src/language.ts`       |
-| India's boundary rule                 | `src/india.ts`          |
-| The tile source and the key rules     | `src/source.ts`         |
-| The colours over the Protomaps ground | `src/theme.ts`          |
-| The English label rules               | `src/english.ts`        |
-| The country line, oceans, water zoom  | `src/labels.ts`         |
-| What the tiles may lack               | `src/tile-fallbacks.ts` |
+| Question                               | File                    |
+| -------------------------------------- | ----------------------- |
+| What a style is built from             | `src/style.ts`          |
+| The 50 languages and their scripts     | `src/language.ts`       |
+| India's boundary rule                  | `src/india.ts`          |
+| The tile source and the key rules      | `src/source.ts`         |
+| The colours over the Protomaps ground  | `src/theme.ts`          |
+| The night look's own flavour and paint | `src/night.ts`          |
+| Which flavour a base builds on         | `src/flavours.ts`       |
+| The English label rules                | `src/english.ts`        |
+| The country line, oceans, water zoom   | `src/labels.ts`         |
+| What the tiles may lack                | `src/tile-fallbacks.ts` |
 
-<!-- house:js:start v=5afe7373cb96ded6b5595b4537bc9e65f78de86e9ac15907b143e86de5782aac -->
+<!-- house:js:start v=c69742f014fc20e4c3fff131450d14b418a043ddc687531f3ddc66e0823d9181 -->
 
 # House rules — JavaScript / TypeScript / Nuxt repos
 
@@ -219,8 +221,10 @@ review is the only enforcement today; the sync report lists those rules.
 15. **Cloudflare bindings come from the repo's accessor, never from `.cloudflare` at a
     call site.** Guard: `.oxlintrc.json` (`no-restricted-properties`).
 16. **State: TanStack DB for CRUD, TanStack Query for read-only views, `useState` for
-    SSR-safe global state.** No new Pinia store.
-    Guard: the `js.16` guard in `house-guards.test.ts`.
+    SSR-safe global state.** No new Pinia store. The one `useAsyncData` allowed is a
+    `@nuxt/content` read (`queryCollection`) on a prerendered page.
+    Guard: the `js.16` guard in `house-guards.test.ts` (no Pinia, no `useFetch`, no other
+    `useAsyncData`).
 17. **A TanStack DB collection is created in a composable, one instance per key, and passed
     directly to `useLiveQuery`.** A collection built inside a component or wrapped in a
     function loses its subscription and its cache.
@@ -353,6 +357,56 @@ review is the only enforcement today; the sync report lists those rules.
     changed query listed. A change that makes one country better and another worse does
     not merge. Guard: `bin/pr-merge` refuses a search-path PR that lacks a part; elsewhere
     review.
+
+## §9 Tables, forms, controls
+
+50. **A data grid is TanStack Table in a composable, drawn by the repo's one `DataTable`
+    shell on the vendored `Table` parts.** A table whose rows arrive at run time, and that
+    sorts, filters, pages or selects (or will), has two files:
+    `composables/<area>/use-<name>-table.ts`, the only place that imports
+    `@tanstack/vue-table` as a value (`tableFeatures`, `useTable`, string headers,
+    per-call state, rows taken as a `Ref`), and a component that renders
+    `<DataTable :table>` with a `#row` slot of `TableCell`s. The shell (`components/data/`)
+    draws `Table`, `TableHead`, `TableRow`, `TableCell`, a `Button` for sorting and an
+    `Input` for search, sets `aria-sort`, and shows loading, empty and error rows. A table
+    whose rows are typed in code or Markdown and read like prose (a plan comparison, a
+    limits table, the hidden copy of a chart, a Markdown pipe table) stays plain markup
+    and is listed in the guard as `specification-table`. A repo with no data grid installs
+    no TanStack Table. Guard: `tanstack-import-boundary.test.ts` and
+    `native-control-guard.test.ts`.
+
+51. **A form with more than one field, any validation or a server error to show is
+    TanStack Form, with its Zod schema outside the component.** `useForm` from
+    `@tanstack/vue-form` lives in `composables/use-<name>-form.ts`. The schema is a
+    camelCase Zod v4 value in `app/types/`. The component renders
+    `<form @submit.prevent="form.handleSubmit()">` and `<form.Field>` with the vendored
+    shadcn-vue `Field`, `FieldGroup`, `FieldLabel`, `FieldDescription` and `FieldError`
+    from `components/ui/field/`; `:data-invalid` is on `Field`, `:aria-invalid` on the
+    control, and `FieldError` is bound to `field.state.meta.errors`. A single-field box
+    that only emits a query (a search box) is a plain `<form>` and is listed in the guard.
+    No `vee-validate`. A repo with no such form installs no TanStack Form.
+    Guard: `form-guard.test.ts`.
+
+52. **UI controls are the repo's vendored `components/ui/` parts, never a native
+    element.** A `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>` or `<dialog>`
+    outside `components/ui/` is legal only for an exact file, tag and count in the guard's
+    reviewed list, each with one named shape: `nav-row`, `list-row`, `option-row`,
+    `suggestion-chip`, `overlay-scrim`, `file-picker`, `specification-table`. A sort
+    header is a `Button`, not a native shape. If a primitive is missing, vendor it from
+    shadcn-vue; do not hand-roll a look-alike that skips ARIA, keyboard or focus.
+    Guard: `native-control-guard.test.ts`.
+
+53. **TanStack Table, Form and Charts are named in one layer each, and a `.vue` file
+    imports their types only.** Table: `composables/**/use-*-table.ts`. Form:
+    `composables/use-*-form.ts`. Charts: the repo's one
+    `components/ui/chart/chart-backend.ts`. Query and DB hooks follow rules 16 to 18.
+    Guard: `tanstack-import-boundary.test.ts` (the strict list is empty; the Query/DB
+    lists are ceilings that only shrink).
+
+54. **Every PascalCase tag in a template resolves.** Nuxt names a component from its
+    folder plus its file name and drops a segment the file name repeats; an unknown tag
+    renders as nothing, with no build, type or lint error. Guard:
+    `component-resolution.test.ts`.
 
 ## House stack checklist
 

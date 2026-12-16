@@ -1,8 +1,17 @@
 import type { Flavor } from '@protomaps/basemaps';
 import type { ExpressionSpecification } from 'maplibre-gl';
 
-/** The Protomaps flavours a style may be built on: the five `namedFlavor` names. */
-export type BaseName = 'light' | 'dark' | 'white' | 'grayscale' | 'black';
+/**
+ * The grounds a style may be built on: the five Protomaps `namedFlavor` names
+ * and `night`, the flavour this package defines itself (`src/night.ts`).
+ */
+export type BaseName =
+  | 'light'
+  | 'dark'
+  | 'white'
+  | 'grayscale'
+  | 'black'
+  | 'night';
 
 /**
  * The small object a theme is: the colours a style draws over the Protomaps
@@ -203,6 +212,19 @@ export const BLACK_THEME: Theme = {
 };
 
 /**
+ * The night theme: the night ground (`#363f56`), a country line at 4.2:1 on it
+ * and 3:1 or better on the brightest ground under it, and inks that read at
+ * 6:1 or better on the land.
+ */
+export const NIGHT_THEME: Theme = {
+  base: 'night',
+  countryLine: { color: '#929fd0', width: COUNTRY_WIDTH },
+  countryInk: '#d2d9ef',
+  oceanInk: '#a3b5f1',
+  halo: '#363f56',
+};
+
+/**
  * The house theme of one base.
  *
  * All five flavours of `@protomaps/basemaps` have a theme: the three extra
@@ -224,9 +246,11 @@ export function themeOf(base: BaseName): Theme {
       return GRAYSCALE_THEME;
     case 'black':
       return BLACK_THEME;
+    case 'night':
+      return NIGHT_THEME;
     default:
       throw new Error(
-        `unknown base "${String(base)}": the five are light, dark, white, grayscale and black`,
+        `unknown base "${String(base)}": the six are light, dark, white, grayscale, black and night`,
       );
   }
 }

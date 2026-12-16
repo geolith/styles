@@ -11,4 +11,5 @@ export const BASES: readonly BaseName[] = [
   'white',
   'grayscale',
   'black',
+  'night',
 ];
