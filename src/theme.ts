@@ -1,3 +1,4 @@
+import type { Flavor } from '@protomaps/basemaps';
 import type { ExpressionSpecification } from 'maplibre-gl';
 
 /**
@@ -43,6 +44,99 @@ export interface CountryLine {
   /** A zoom interpolation; left out, the flavour's own width stays. */
   readonly width?: ExpressionSpecification;
 }
+
+/**
+ * The house colours over the Protomaps ground, per base: the owner's look of
+ * 16 December 2026 (a pale warm ground, cream buildings, grey road bands, a
+ * clean blue for water, a light green for parks). Only the fields a house
+ * style changes are named; the rest stay the flavour's. A record may carry its
+ * own `flavour` over these, field by field.
+ */
+export const HOUSE_FLAVOUR: Readonly<
+  Record<'light' | 'dark', Partial<Flavor>>
+> = {
+  light: {
+    background: '#F4F3F0',
+    earth: '#F2F1EE',
+    water: '#9BC8F2',
+    park_a: '#CFEDBD',
+    park_b: '#C8E9B4',
+    wood_a: '#D4EEC0',
+    wood_b: '#BCE3A8',
+    scrub_a: '#D8EFC6',
+    scrub_b: '#C4E6B0',
+    buildings: '#ECE6DA',
+    other: '#B2BBC8',
+    minor_service: '#A9B3C2',
+    minor_a: '#A9B3C2',
+    minor_b: '#A9B3C2',
+    link: '#A9B3C2',
+    major: '#A9B3C2',
+    highway: '#A9B3C2',
+    minor_service_casing: '#98A2B0',
+    minor_casing: '#98A2B0',
+    link_casing: '#98A2B0',
+    major_casing_late: '#98A2B0',
+    highway_casing_late: '#98A2B0',
+    major_casing_early: '#98A2B0',
+    highway_casing_early: '#98A2B0',
+    bridges_other: '#B2BBC8',
+    bridges_minor: '#A9B3C2',
+    bridges_link: '#A9B3C2',
+    bridges_major: '#A9B3C2',
+    bridges_highway: '#A9B3C2',
+  },
+  dark: {
+    background: '#191B1F',
+    earth: '#1B1D21',
+    water: '#1F3A5C',
+    park_a: '#334D35',
+    park_b: '#2E4630',
+    wood_a: '#273C28',
+    wood_b: '#2C452C',
+    scrub_a: '#2A402C',
+    scrub_b: '#31473A',
+    buildings: '#4C4E52',
+    other: '#7E8794',
+    minor_service: '#8A93A0',
+    minor_a: '#8A93A0',
+    minor_b: '#8A93A0',
+    link: '#8A93A0',
+    major: '#8A93A0',
+    highway: '#8A93A0',
+    minor_service_casing: '#6F7782',
+    minor_casing: '#6F7782',
+    link_casing: '#6F7782',
+    major_casing_late: '#6F7782',
+    highway_casing_late: '#6F7782',
+    major_casing_early: '#6F7782',
+    highway_casing_early: '#6F7782',
+    bridges_other: '#7E8794',
+    bridges_minor: '#8A93A0',
+    bridges_link: '#8A93A0',
+    bridges_major: '#8A93A0',
+    bridges_highway: '#8A93A0',
+  },
+};
+
+/**
+ * The light the 3D lane shades extrusions with, per base: MapLibre's own
+ * light object (`anchor`, `position`, `color`, `intensity`), soft and pale.
+ */
+export const HOUSE_LIGHT: Readonly<Record<'light' | 'dark', object>> = {
+  light: {
+    anchor: 'viewport',
+    position: [1.15, 210, 30],
+    color: '#FFF8F0',
+    intensity: 0.3,
+  },
+  dark: {
+    anchor: 'viewport',
+    position: [1.15, 210, 30],
+    color: '#C9D4E8',
+    intensity: 0.35,
+  },
+};
 
 /** The width ramp the house themes draw the country line at. */
 export const COUNTRY_WIDTH: ExpressionSpecification = [

@@ -29,7 +29,7 @@ import {
   tileSource,
 } from './source';
 import type { TileSourceOptions } from './source';
-import { COUNTRY_WIDTH, themeOf } from './theme';
+import { COUNTRY_WIDTH, HOUSE_FLAVOUR, HOUSE_LIGHT, themeOf } from './theme';
 import type { Theme } from './theme';
 import { soiBoundaries } from './india';
 import { withFallbacks, withoutPositionedGlyphs } from './tile-fallbacks';
@@ -67,8 +67,16 @@ export interface BuildOptions {
 /** The flavour a record builds on: the base, with any colour the record names. */
 export function flavourOf(record: StyleRecord): Flavor {
   const base = flavourFor(record.base);
-  if (record.flavour === undefined) return base;
-  return { ...base, ...record.flavour } as Flavor;
+  // The house colours over the flavour's ground (night keeps its own designed
+  // look); a record may change any field.
+  if (record.base === 'night') {
+    return { ...base, ...record.flavour } as Flavor;
+  }
+  const house =
+    record.base === 'light' || record.base === 'dark'
+      ? HOUSE_FLAVOUR[record.base]
+      : {};
+  return { ...base, ...house, ...record.flavour } as Flavor;
 }
 
 /**
@@ -218,6 +226,7 @@ export function buildStyle(
           }
         : {}),
     },
+    light: HOUSE_LIGHT[base === 'dark' || base === 'black' ? 'dark' : 'light'],
     layers: buildLayers(record, {
       assets: options.assets,
       attribution: options.attribution,

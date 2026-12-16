@@ -56,11 +56,16 @@ const FILLS_UNDER_BORDER: Readonly<Record<BaseName, readonly string[]>> = {
  * hand: a key whose colour appears in fill paint and in no other layer below
  * the border (an ambiguous key — one a casing shares a colour with — is left
  * out, and the behavioural test still covers it where it is a real ground).
+ *
+ * `buildings` is in every base since 16 December 2026: the house building fill
+ * has a colour of its own now (it used to share the background's, so it never
+ * counted on the pale grounds).
  */
 const FILL_KEYS: Readonly<Record<BaseName, readonly string[]>> = {
   light: [
     'aerodrome',
     'beach',
+    'buildings',
     'earth',
     'glacier',
     'hospital',
@@ -77,6 +82,7 @@ const FILL_KEYS: Readonly<Record<BaseName, readonly string[]>> = {
     'aerodrome',
     'beach',
     'buildings',
+    'earth',
     'glacier',
     'hospital',
     'industrial',
@@ -84,9 +90,7 @@ const FILL_KEYS: Readonly<Record<BaseName, readonly string[]>> = {
     'pedestrian',
     'sand',
     'school',
-    'scrub_a',
     'scrub_b',
-    'wood_a',
     'wood_b',
     'zoo',
   ],
