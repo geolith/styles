@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import type { LayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { namedFlavor } from '@protomaps/basemaps';
+
 import { buildLayers } from '../src/style';
 import type { BuildOptions, StyleRecord } from '../src/index';
 
@@ -19,6 +21,13 @@ import type { BuildOptions, StyleRecord } from '../src/index';
 //
 // The viewer draws its light boundaries in its own brand colours, after the
 // style is built, so its light theme asks for no country line here.
+//
+// Each record pins the Protomaps flavour it shipped with. The house colours
+// over that ground changed on 16 December 2026 (the owner's pale look), and
+// these goldens are independent expected values from before the package: they
+// can say what the layers were, not what the new look should be. Pinning the
+// old flavour keeps the comparison about everything else (layer order,
+// filters, widths, labels, geometry) instead of excusing every colour at once.
 const SITES: readonly {
   readonly name: string;
   readonly record: (base: 'light' | 'dark') => StyleRecord;
@@ -26,7 +35,12 @@ const SITES: readonly {
 }[] = [
   {
     name: 'console',
-    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
+    record: (base) => ({
+      schemaVersion: 1,
+      base,
+      flavour: namedFlavor(base),
+      labelNames: 'with-local',
+    }),
     options: () => ({ oceans: 'english', lakes: 'regional' }),
   },
   {
@@ -36,7 +50,12 @@ const SITES: readonly {
     // line's colour and weight, which the C1 rule moved into code — and the
     // comparison below leaves that layer out on purpose.
     name: 'viewer',
-    record: (base) => ({ schemaVersion: 1, base, labelNames: 'with-local' }),
+    record: (base) => ({
+      schemaVersion: 1,
+      base,
+      flavour: namedFlavor(base),
+      labelNames: 'with-local',
+    }),
     options: () => ({ oceans: 'tile', lakes: 'tile' }),
   },
   {
@@ -44,6 +63,7 @@ const SITES: readonly {
     record: (base) => ({
       schemaVersion: 1,
       base,
+      flavour: namedFlavor(base),
       labels: 'english',
       labelNames: 'with-local',
     }),
