@@ -82,7 +82,7 @@
     "test:types": "attw --pack . --profile esm-only"
   },
   "dependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^27.3.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.5.0",
     "@protomaps/basemaps": "^5.7.2"
   },
   "devDependencies": {
