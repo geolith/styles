@@ -193,8 +193,10 @@ export function hostedFonts(): string {
  *
  * The result is a plain MapLibre style document: JSON, with no function in it,
  * so a studio edits the record, the server compiles it, and a page renders it
- * unchanged. A secret key is never in it — for one, call `bindStyle` and hand
- * its `transformRequest` to the map.
+ * unchanged. A key is never in it: `source.key` is sent in a header, so hand
+ * `transformRequest(source)` (or `bindStyle`'s own `transformRequest`) to the
+ * map. Pass `source.keyInUrl: true` for a publishable key in the URLs, for a
+ * header-less client. A secret key never goes in a URL.
  */
 export function buildStyle(
   record: StyleRecord = DEFAULT_RECORD,
@@ -254,16 +256,25 @@ export function houseRecord(base: BaseName): StyleRecord {
  * The house light style, ready to use: the Protomaps light ground over the
  * hosted planet tile set, English ocean names, water names from zoom 4.
  *
- * It carries a placeholder key. Copy it, bind it with `bindStyle`, or read the
- * same document as `@geolith/styles/light.json`.
+ * It carries a placeholder key in its tile URL: a raw JSON document cannot set
+ * a header, so it opts into URL keys. Copy it, bind it with `bindStyle`, or
+ * read the same document as `@geolith/styles/light.json`.
  */
 export const light: StyleSpecification = buildStyle(houseRecord('light'), {
-  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+  source: {
+    tilejson: PRODUCTION_TILEJSON,
+    key: PLACEHOLDER_KEY,
+    keyInUrl: true,
+  },
 });
 
 /** The house dark style; see {@link light}. */
 export const dark: StyleSpecification = buildStyle(houseRecord('dark'), {
-  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+  source: {
+    tilejson: PRODUCTION_TILEJSON,
+    key: PLACEHOLDER_KEY,
+    keyInUrl: true,
+  },
 });
 
 /**
@@ -272,7 +283,11 @@ export const dark: StyleSpecification = buildStyle(houseRecord('dark'), {
  * still wants from a sprite.
  */
 export const night: StyleSpecification = buildStyle(houseRecord('night'), {
-  source: { tilejson: PRODUCTION_TILEJSON, key: PLACEHOLDER_KEY },
+  source: {
+    tilejson: PRODUCTION_TILEJSON,
+    key: PLACEHOLDER_KEY,
+    keyInUrl: true,
+  },
 });
 
 /** The three house styles by name. */

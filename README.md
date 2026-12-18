@@ -20,20 +20,31 @@ It needs MapLibre GL JS 6.15 or later. Node 26 or later for the build helpers.
 
 ```ts
 import { Map } from 'maplibre-gl';
-import { buildStyle } from '@geolith/styles';
+import { buildStyle, transformRequest } from '@geolith/styles';
+
+const source = {
+  tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
+  key: 'gc_pk_…', // a publishable key, with your origin in its allowed origins
+};
 
 const style = buildStyle(
   { schemaVersion: 1, base: 'light', lang: 'hi' },
-  {
-    source: {
-      tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
-      key: 'gc_pk_…', // a publishable key, with your origin in its allowed origins
-    },
-  },
+  { source },
 );
 
-new Map({ container: 'map', style, center: [72.88, 19.08], zoom: 9 });
+new Map({
+  container: 'map',
+  style,
+  transformRequest: transformRequest(source),
+  center: [72.88, 19.08],
+  zoom: 9,
+});
 ```
+
+The key travels in the `Authorization: Bearer` header on every request to the
+tile origin, never in a URL. `buildStyle` returns data only, so hand it
+`transformRequest(source)`; a client that cannot set a header puts a
+publishable key in the URL instead with `source.keyInUrl: true`.
 
 Keep the map's attribution control on: the tiles' licences require the credit
 (`© OpenStreetMap contributors (ODbL), Overture Maps Foundation`).
@@ -140,11 +151,15 @@ A map reads a **TileJSON URL**: MapLibre takes the tile template, the zooms and 
 from it. A host that proxies tiles itself can name the template instead
 (`tiles: ['https://…/{z}/{x}/{y}.mvt']`).
 
-- A **publishable** key (`gc_pk_…`) is added to the tile URLs as `?api_key=`. It is
-  locked to the origins you allow, which is why it may sit in a page.
-- A **secret** key (`gc_sk_…`) never goes in a URL. `bindStyle` returns a `transformRequest`
-  that sends it as `Authorization: Bearer` to the tile origin. Do not use a secret key in a
-  web page.
+- A **publishable** key (`gc_pk_…`) travels in the `Authorization: Bearer` header
+  like any other key: `bindStyle` (and `tileSource`) returns a `transformRequest` that
+  sends it to the tile origin, so the URLs stay clean and a shared cache has one key.
+  It is locked to the origins you allow, which is why it may sit in a page. For a client
+  that cannot set a header, `keyInUrl: true` puts a publishable key in the URLs as
+  `?api_key=`. The ready JSON documents (`light.json`, `dark.json`, `night.json`) do this
+  with a placeholder key, since a JSON document cannot set a header.
+- A **secret** key (`gc_sk_…`) never goes in a URL, whatever `keyInUrl` says. Do not
+  use a secret key in a web page.
 
 Fonts and sprites come from `https://api.geolith.app/v1/fonts` and `/v1/sprites`. They need
 no key, they answer any origin, and they are not counted. To serve them yourself, pass
