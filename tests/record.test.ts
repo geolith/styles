@@ -71,9 +71,21 @@ describe('a default record', () => {
       source: {
         tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
         key: 'YOUR_PUBLISHABLE_KEY',
+        keyInUrl: true,
       },
     });
     expect(built).toEqual(STYLES.light);
+  });
+
+  it('keeps a key out of the document unless the source opts into URL keys', () => {
+    const built = buildStyle(record(), {
+      source: {
+        tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
+        key: 'gc_pk_publishable',
+      },
+    });
+    expect(JSON.stringify(built)).not.toContain('gc_pk_');
+    expect(JSON.stringify(built)).not.toContain('api_key');
   });
 
   it('draws what it did, whatever order the fields arrive in', () => {

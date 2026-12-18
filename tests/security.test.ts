@@ -200,6 +200,7 @@ describe('M3: validate returns the style it checked', () => {
       source: {
         tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
         key: 'gc_pk_publishable',
+        keyInUrl: true,
       },
     });
     expect(result.ok).toBe(true);
@@ -209,5 +210,17 @@ describe('M3: validate returns the style it checked', () => {
     ).toEqual([]);
     expect(JSON.stringify(result.style)).toContain('api_key=gc_pk_publishable');
     expect(result.style).not.toEqual(STYLES.light);
+  });
+
+  it('keeps a publishable key out of the document when the header carries it', () => {
+    const result = validate(record(), {
+      source: {
+        tilejson: 'https://api.geolith.app/v1/tiles/planet.json',
+        key: 'gc_pk_publishable',
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(JSON.stringify(result.style)).not.toContain('gc_pk_');
+    expect(JSON.stringify(result.style)).not.toContain('api_key');
   });
 });

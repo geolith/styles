@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/geolith/styles/compare/v0.2.1...v0.3.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* a publishable key is sent in the `Authorization` header by default, through `transformRequest`, not in the tile URLs as `?api_key=`; `keyInUrl: true` opts back into URL keys for clients that cannot set a header
+
+### Features
+
+* **source:** the Authorization header is the default for every key, and `keyInUrl` is the explicit URL opt-in
+
 ## [0.2.1](https://github.com/geolith/styles/compare/v0.2.0...v0.2.1) (2026-12-14)
 
 
