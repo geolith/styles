@@ -18,4 +18,15 @@ git interpret-trailers --if-exists replace --trailer \
     "Signed-off-by: $NAME <$EMAIL>" \
     --in-place "$1"
 
+# No AI attribution (owner rule, 18 Dec 2026): a commit message names the
+# change, never the tool that wrote it. No AI co-author, no AI tool trailer,
+# no robot. The only trailer is the author's Signed-off-by above.
+AI_ATTRIBUTION='co-authored-by:.*(claude|anthropic|openai|codex|copilot|gpt|gemini)|noreply@anthropic\.com|generated with .*(claude|opencode|codex)|🤖'
+if grep -Eiq "$AI_ATTRIBUTION" "$1"; then
+    echo "commit-msg: AI attribution is not allowed in a commit message:" >&2
+    grep -Ein "$AI_ATTRIBUTION" "$1" >&2
+    echo "commit-msg: remove it; keep a conventional subject/body and the Signed-off-by trailer." >&2
+    exit 1
+fi
+
 pnpm exec commitlint --edit $1
