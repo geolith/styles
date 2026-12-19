@@ -99,7 +99,53 @@ describe('no private facts', () => {
           breaches.push(`${path}: ${rule.name}`);
         }
       }
+      if (namesPrivateRepoRef(text)) {
+        breaches.push(`${path}: stricter private repo reference`);
+      }
     }
     expect(breaches).toEqual([]);
+  });
+});
+
+/**
+ * Stricter private-repository patterns (stricter sweep, 20 Dec 2026): a private
+ * repository named in backticks, a path that starts with the private web or
+ * cloud folder, a cloud name followed by a docs path, the ".. plus name"
+ * sibling path form, and the name#number form. Every geolith repo's
+ * no-private-facts guard carries this same list: keep the lists identical.
+ */
+const tick = String.fromCharCode(96);
+const privateRepoRefs: RegExp[] = [
+  new RegExp(`${tick}cloud${tick}`),
+  new RegExp(`${tick}web${tick}`),
+  /(?:^|[^A-Za-z0-9_./-])(?:web|cloud)\/[A-Za-z0-9._-]/,
+  /cloud\s+docs\//,
+  /['"]\.\.['"]\s*,\s*['"](?:cloud|web|docs)['"]/,
+  /(?:^|[^A-Za-z0-9_])(?:cloud|web|docs)#[0-9]+/,
+];
+const namesPrivateRepoRef = (text: string): boolean =>
+  privateRepoRefs.some((pattern) => pattern.test(text));
+
+describe('the stricter private-repo patterns', () => {
+  it('catch planted samples and allow the wasm target and docs words', () => {
+    const q = String.fromCharCode(39);
+    const cloud = ['cl', 'oud'].join('');
+    const web = ['w', 'eb'].join('');
+    expect(namesPrivateRepoRef(`${tick}cloud${tick}`)).toBe(true);
+    expect(namesPrivateRepoRef(`${tick}web${tick}`)).toBe(true);
+    expect(namesPrivateRepoRef([web, '/apps/marketing/site.ts'].join(''))).toBe(
+      true,
+    );
+    expect(namesPrivateRepoRef([cloud, ' docs' + '/RUNBOOK.md'].join(''))).toBe(
+      true,
+    );
+    expect(
+      namesPrivateRepoRef([q + '..' + q + ', ' + q + cloud + q].join('')),
+    ).toBe(true);
+    expect(namesPrivateRepoRef([cloud, '#422'].join(''))).toBe(true);
+    expect(namesPrivateRepoRef('the wasm-bindgen web glue')).toBe(false);
+    expect(namesPrivateRepoRef('a docs link in the error body')).toBe(false);
+    expect(namesPrivateRepoRef('release config type docs in json')).toBe(false);
+    expect(namesPrivateRepoRef('https://web.archive.org/about')).toBe(false);
   });
 });
