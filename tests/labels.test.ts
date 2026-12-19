@@ -88,13 +88,16 @@ describe('a secret key', () => {
     });
     expect(transformRequest).toBeDefined();
     expect(
-      transformRequest?.('https://api.example.test/v1/tiles/planet/0/0/0.mvt'),
+      transformRequest?.(
+        'https://api.example.test/v1/tiles/planet/0/0/0.mvt',
+        'Tile',
+      ),
     ).toEqual({
       url: 'https://api.example.test/v1/tiles/planet/0/0/0.mvt',
       headers: { Authorization: 'Bearer gc_sk_secret' },
     });
     expect(
-      transformRequest?.('https://geolith.app/basemap/fonts/x/0.pbf'),
+      transformRequest?.('https://geolith.app/basemap/fonts/x/0.pbf', 'Glyphs'),
     ).toBe(undefined);
   });
 });

@@ -84,21 +84,21 @@ describe('the transformRequest a key travels through', () => {
       key: 'gc_pk_abc',
     });
     expect(transform).toBeDefined();
-    expect(transform?.(TILE)).toEqual({
+    expect(transform?.(TILE, 'Tile')).toEqual({
       url: TILE,
       headers: { Authorization: 'Bearer gc_pk_abc' },
     });
-    expect(transform?.(TILEJSON)).toEqual({
+    expect(transform?.(TILEJSON, 'Source')).toEqual({
       url: TILEJSON,
       headers: { Authorization: 'Bearer gc_pk_abc' },
     });
-    expect(transform?.(FONT)).toEqual({
+    expect(transform?.(FONT, 'Glyphs')).toEqual({
       url: FONT,
       headers: { Authorization: 'Bearer gc_pk_abc' },
     });
-    expect(transform?.('https://other.example.test/t/{z}/{x}/{y}.mvt')).toBe(
-      undefined,
-    );
+    expect(
+      transform?.('https://other.example.test/t/{z}/{x}/{y}.mvt', 'Tile'),
+    ).toBe(undefined);
   });
 
   it('keeps a secret key in the header on the tile origin only', () => {
@@ -106,13 +106,13 @@ describe('the transformRequest a key travels through', () => {
       tilejson: TILEJSON,
       key: 'gc_sk_abc',
     });
-    expect(transform?.(TILE)).toEqual({
+    expect(transform?.(TILE, 'Tile')).toEqual({
       url: TILE,
       headers: { Authorization: 'Bearer gc_sk_abc' },
     });
-    expect(transform?.('https://other.example.test/t/{z}/{x}/{y}.mvt')).toBe(
-      undefined,
-    );
+    expect(
+      transform?.('https://other.example.test/t/{z}/{x}/{y}.mvt', 'Tile'),
+    ).toBe(undefined);
   });
 
   it('is absent for no key, and for a publishable key the URL already carries', () => {
@@ -157,7 +157,7 @@ describe('a source that names its own tiles', () => {
     expect(JSON.stringify(published.source)).not.toContain('gc_pk_');
     expect(published.transformRequest).toBeDefined();
     expect(
-      published.transformRequest?.('https://example.test/t/0/0/0.mvt'),
+      published.transformRequest?.('https://example.test/t/0/0/0.mvt', 'Tile'),
     ).toEqual({
       url: 'https://example.test/t/0/0/0.mvt',
       headers: { Authorization: 'Bearer gc_pk_abc' },
@@ -202,7 +202,7 @@ describe('binding a built style', () => {
     expect((bound.sources[SOURCE] as { url: string }).url).toBe(TILEJSON);
     expect(JSON.stringify(bound)).not.toContain('gc_pk_');
     expect(transform).toBeDefined();
-    expect(transform?.(TILE)).toEqual({
+    expect(transform?.(TILE, 'Tile')).toEqual({
       url: TILE,
       headers: { Authorization: 'Bearer gc_pk_abc' },
     });
