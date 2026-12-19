@@ -34,6 +34,16 @@ export interface Theme {
   readonly countryInk: string;
   /** Ink for an ocean name drawn in English. */
   readonly oceanInk: string;
+  /**
+   * Ink for a house number.
+   *
+   * The flavour's own `address_label` ink is 2.8:1 on the light roof and
+   * 1.1:1 on the dark one: a house number a reader cannot see. Each theme
+   * names a house-number ink of its own, the ink its base already uses for its
+   * minor labels where that one reads (the locality label's), and 4.5:1 or
+   * better against both the land and the roof in every base.
+   */
+  readonly addressInk: string;
   /** The halo behind a label, the ground the label sits on. */
   readonly halo: string;
 }
@@ -161,6 +171,8 @@ export const LIGHT_THEME: Theme = {
   countryInk: '#4a4a4a',
   oceanInk: '#7d8fae',
   halo: '#e2dfda',
+  // The light flavour's own locality ink: 5.9:1 on the land, 5.4:1 on the roof.
+  addressInk: '#5c5c5c',
 };
 
 /**
@@ -173,6 +185,10 @@ export const DARK_THEME: Theme = {
   countryInk: '#c9cdd6',
   oceanInk: '#7f8ea8',
   halo: '#1f1f1f',
+  // No ink of the dark flavour reaches 4.5:1 on the house roof (#4C4E52), so
+  // the dark ground takes its own country ink: 10.6:1 on the land, 5.2:1 on
+  // the roof.
+  addressInk: '#c9cdd6',
 };
 
 /**
@@ -199,6 +215,8 @@ export const GRAYSCALE_THEME: Theme = {
   // land, both on a ground with no hue to help it.
   countryLine: { color: '#4d4d4d', width: LIGHT_THEME.countryLine?.width },
   halo: '#cccccc',
+  // The greyscale flavour's own locality ink: 5.8:1 on the land, 7.0:1 on the roof.
+  addressInk: '#474747',
 };
 
 /**
@@ -209,6 +227,8 @@ export const BLACK_THEME: Theme = {
   ...DARK_THEME,
   base: 'black',
   halo: '#000000',
+  // The black flavour's own locality ink: 6.5:1 on the land, 7.0:1 on the roof.
+  addressInk: '#999999',
 };
 
 /**
@@ -222,6 +242,8 @@ export const NIGHT_THEME: Theme = {
   countryInk: '#d2d9ef',
   oceanInk: '#a3b5f1',
   halo: '#363f56',
+  // The night flavour's own house-number ink: 6.5:1 on the land, 5.2:1 on the roof.
+  addressInk: '#c3cbe3',
 };
 
 /**

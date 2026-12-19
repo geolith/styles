@@ -1,5 +1,7 @@
 import type { LayerSpecification } from 'maplibre-gl';
 
+import type { Theme } from './theme';
+
 /**
  * The source-layer geolith's tiles keep address points in.
  *
@@ -22,17 +24,19 @@ export const ADDRESS_LABEL_MINZOOM = 17;
 
 /**
  * The house address label: Protomaps' `address_label` layer pointed at the
- * `addresses` source-layer and started at zoom 17.
+ * `addresses` source-layer, started at zoom 17 and drawn in the theme's
+ * house-number ink (`theme.addressInk`).
  *
  * One definition for every base. The layer keeps its place in the stack
  * (above the buildings, below the water, road, point-of-interest and place
  * labels, so a house number never displaces a name), its font stack, size and
- * halo, its colour tokens (`address_label` and `address_label_halo` of the
- * base's flavour) and its house-number read. Collision is MapLibre's default,
- * so a crowded block thins out to fewer numbers rather than piling up.
+ * halo (`address_label_halo` of the base's flavour) and its house-number read.
+ * Collision is MapLibre's default, so a crowded block thins out to fewer
+ * numbers rather than piling up.
  */
 export function addressLabels(
   layers: readonly LayerSpecification[],
+  theme: Theme,
 ): LayerSpecification[] {
   return layers.map((layer) =>
     layer.type === 'symbol' && layer.id === 'address_label'
@@ -40,6 +44,7 @@ export function addressLabels(
           ...layer,
           'source-layer': ADDRESS_LAYER,
           minzoom: ADDRESS_LABEL_MINZOOM,
+          paint: { ...layer.paint, 'text-color': theme.addressInk },
         }
       : layer,
   );
