@@ -169,6 +169,7 @@ export function checkSchema(record: unknown): Problem[] {
     'labelNames',
     'density',
     'roadWeight',
+    'buildings',
     'name',
     'description',
   ]);
@@ -206,6 +207,9 @@ export function checkSchema(record: unknown): Problem[] {
     (typeof weight !== 'string' || !['thin', 'normal', 'bold'].includes(weight))
   )
     refuse('roadWeight must be thin, normal or bold');
+  const buildings = record['buildings'];
+  if (buildings !== undefined && buildings !== 'flat' && buildings !== '3d')
+    refuse('buildings must be "flat" or "3d"');
   const name = record['name'];
   if (name !== undefined && typeof name !== 'string')
     refuse('name must be text');

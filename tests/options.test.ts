@@ -22,6 +22,8 @@ const VARIANTS: readonly (readonly [string, Partial<StyleRecord>])[] = [
   ['thin roads', { roadWeight: 'thin' }],
   ['normal roads', { roadWeight: 'normal' }],
   ['bold roads', { roadWeight: 'bold' }],
+  ['3d buildings', { buildings: '3d' }],
+  ['flat buildings', { buildings: 'flat' }],
   [
     'every switch at once',
     {

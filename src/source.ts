@@ -13,14 +13,14 @@ import type {
  * names no tile path of its own. A map whose host proxies the tiles itself
  * names the template directly, and then no TileJSON is read at all.
  *
- * The credential is either
- *
- * - a publishable key (`gc_pk_…`), which rides in a URL as `?api_key=`. It is
- *   origin-locked, which is why it may sit in a page; or
- * - a secret key (`gc_sk_…`), which never rides in a URL — it would end up in
- *   browser history, proxy logs and referrers. The TileJSON is asked for with
- *   `Authorization: Bearer`, the same header travels on every tile request
- *   through MapLibre's `transformRequest`, and nothing in the style carries it.
+ * The credential is a publishable key (`gc_pk_…`, origin-locked, which is why
+ * it may sit in a page) or a secret key (`gc_sk_…`). Either travels in the
+ * `Authorization: Bearer` header: the TileJSON, the tiles and the tile template
+ * are asked for through MapLibre's `transformRequest`, so nothing in the style
+ * carries the key and the URLs stay clean (one shared cache key, no key in
+ * browser history, proxy logs or referrers). A client that cannot set a header
+ * (a raw `.json` style, a TileJSON URL pasted into a tool) may put a
+ * publishable key in the URL with `keyInUrl`; a secret key is never in a URL.
  */
 export interface TileSourceOptions {
   /** The TileJSON URL, without a key. */
@@ -29,6 +29,13 @@ export interface TileSourceOptions {
   readonly tiles?: readonly string[];
   /** `gc_pk_…` or `gc_sk_…`; left out, the request is anonymous. */
   readonly key?: string;
+  /**
+   * Put a publishable key in the URLs as `?api_key=` instead of the header.
+   * Only for a client that cannot set a header: the default header form keeps
+   * the key out of URLs and lets every visitor share one cached tile. A secret
+   * key is never put in a URL, whatever this says.
+   */
+  readonly keyInUrl?: boolean;
   /**
    * The credit line to carry on the source. Left out, the TileJSON's own
    * attribution is used; `''` is for a map that lists its credits itself.
@@ -63,24 +70,31 @@ export function isSecretKey(key: string | undefined): boolean {
   return key !== undefined && key.startsWith(SECRET_PREFIX);
 }
 
-/** `url` with a publishable key added, and a secret key never. */
-function withKey(url: string, key: string | undefined): string {
-  if (key === undefined || key === '' || isSecretKey(key)) return url;
+/** Whether `key` goes in the URL: a publishable key, with the caller's opt-in. */
+function keyInUrl(key: string | undefined, inUrl: boolean): boolean {
+  return inUrl && key !== undefined && key !== '' && !isSecretKey(key);
+}
+
+/** `url` with a publishable key added when the caller opted into URL keys. */
+function withKey(url: string, key: string | undefined, inUrl: boolean): string {
+  if (!keyInUrl(key, inUrl)) return url;
   const parsed = new URL(url);
-  parsed.searchParams.set('api_key', key);
+  parsed.searchParams.set('api_key', key ?? '');
   return parsed.toString();
 }
 
-/** The TileJSON URL with the credential a URL may carry, and no secret. */
+/** The TileJSON URL: keyless by default, a publishable key with `keyInUrl`. */
 export function tilejsonFor(options: TileSourceOptions): string {
   if (options.tilejson === undefined)
     throw new Error('the tile source names no TileJSON URL');
-  return withKey(options.tilejson, options.key);
+  return withKey(options.tilejson, options.key, options.keyInUrl === true);
 }
 
-/** The header a secret key travels in. */
+/** The header a key travels in, publishable or secret; none for no key. */
 export function tileHeaders(key: string | undefined): Record<string, string> {
-  return isSecretKey(key) ? { Authorization: `Bearer ${key ?? ''}` } : {};
+  return key === undefined || key === ''
+    ? {}
+    : { Authorization: `Bearer ${key}` };
 }
 
 /** The origin of a URL, or '' when it has none. */
@@ -93,19 +107,22 @@ function originOf(url: string): string {
 }
 
 /**
- * The `transformRequest` that carries a secret key, or `undefined` for a
- * publishable key (whose URLs already name it) and for no key.
+ * The `transformRequest` that carries the key in the `Authorization` header,
+ * for a publishable key and a secret key alike. It is `undefined` for no key,
+ * and for a publishable key the caller put in the URL with `keyInUrl`.
  *
  * The header is added only to requests to the tile origin, so a caller's font,
- * sprite or glyph host never receives the key.
+ * sprite or glyph host on another origin never receives the key.
  */
 export function transformRequest(
   options: TileSourceOptions,
 ): RequestTransformFunction | undefined {
-  if (!isSecretKey(options.key)) return undefined;
+  const key = options.key;
+  if (key === undefined || key === '') return undefined;
+  if (keyInUrl(key, options.keyInUrl === true)) return undefined;
   const first = options.tilejson ?? options.tiles?.[0];
   const origin = first === undefined ? '' : originOf(first);
-  const headers = tileHeaders(options.key);
+  const headers = tileHeaders(key);
   return (url: string): RequestParameters | undefined => {
     if (origin === '' || originOf(url) !== origin) return undefined;
     return { url, headers };
@@ -115,7 +132,7 @@ export function transformRequest(
 /** The vector source a style binds, and the request transform it needs. */
 export interface BoundSource {
   readonly source: VectorSourceSpecification;
-  /** Present only for a secret key: hand it to the map's own options. */
+  /** Present when the key travels in a header: hand it to the map's options. */
   readonly transformRequest?: RequestTransformFunction;
 }
 
@@ -138,7 +155,7 @@ export function tileSource(options: TileSourceOptions): BoundSource {
       ? { url: tilejsonFor(options) }
       : {
           tiles: (options.tiles ?? []).map((tile) =>
-            withKey(tile, options.key),
+            withKey(tile, options.key, options.keyInUrl === true),
           ),
           minzoom: options.minzoom ?? 0,
           maxzoom: options.maxzoom ?? 15,
@@ -156,7 +173,7 @@ export function tileSource(options: TileSourceOptions): BoundSource {
 /** A style and the request transform its credential needs. */
 export interface BoundStyle {
   readonly style: StyleSpecification;
-  /** Present only for a secret key: hand it to the map's own options. */
+  /** Present when the key travels in a header: hand it to the map's options. */
   readonly transformRequest?: RequestTransformFunction;
 }
 
@@ -164,7 +181,8 @@ export interface BoundStyle {
  * The style with its source bound to a TileJSON URL or a tile template.
  *
  * `sources[SOURCE]` keeps whatever the style already carried (a zoom, a credit
- * line) and takes the binding from here.
+ * line) and takes the binding from here. A key given here is sent by header:
+ * hand the returned `transformRequest` to the map.
  */
 export function bindStyle(
   style: StyleSpecification,
