@@ -70,18 +70,19 @@ new Map({ container: 'map', style, transformRequest });
 `buildStyle(record, options)` compiles a record. `validate(record)` checks it; it runs
 in a browser, a Worker or Node.
 
-| Field                 | Values                                                      | Default         | What it does                                          |
-| --------------------- | ----------------------------------------------------------- | --------------- | ----------------------------------------------------- |
-| `schemaVersion`       | `1`                                                         | required        | The version of the record                             |
-| `base`                | `light`, `dark`, `white`, `grayscale`, `black`, `night`     | required        | The ground                                            |
-| `flavour`             | a colour per Protomaps colour key                           | none            | Changes colours on the base                           |
-| `theme`               | `countryInk`, `oceanInk`, `halo`, `countryLine: { color }`  | the base's      | The colours drawn over the ground                     |
-| `lang`                | one of the 50 codes (`LANGUAGE_CODES`)                      | `en`            | The label language                                    |
-| `labels`              | `tile`, `english`                                           | `tile`          | Country and ocean names from the tiles, or in English |
-| `labelNames`          | `single`, `with-local`                                      | `single`        | One name per place label, or the local name under it  |
-| `density`             | `pois`: `none`/`few`/`all`, `labels`: `low`/`normal`/`high` | `all`, `normal` | How much is drawn                                     |
-| `roadWeight`          | `thin`, `normal`, `bold`                                    | `normal`        | Road widths                                           |
-| `name`, `description` | text up to 80 and 280 characters                            | none            | Not drawn                                             |
+| Field                 | Values                                                      | Default         | What it does                                                                                                           |
+| --------------------- | ----------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`       | `1`                                                         | required        | The version of the record                                                                                              |
+| `base`                | `light`, `dark`, `white`, `grayscale`, `black`, `night`     | required        | The ground                                                                                                             |
+| `flavour`             | a colour per Protomaps colour key                           | none            | Changes colours on the base                                                                                            |
+| `theme`               | `countryInk`, `oceanInk`, `halo`, `countryLine: { color }`  | the base's      | The colours drawn over the ground                                                                                      |
+| `lang`                | one of the 50 codes (`LANGUAGE_CODES`)                      | `en`            | The label language                                                                                                     |
+| `labels`              | `tile`, `english`                                           | `tile`          | Country and ocean names from the tiles, or in English                                                                  |
+| `labelNames`          | `single`, `with-local`                                      | `single`        | One name per place label, or the local name under it                                                                   |
+| `density`             | `pois`: `none`/`few`/`all`, `labels`: `low`/`normal`/`high` | `all`, `normal` | How much is drawn                                                                                                      |
+| `roadWeight`          | `thin`, `normal`, `bold`                                    | `normal`        | Road widths                                                                                                            |
+| `buildings`           | `flat`, `3d`                                                | `flat`          | House fill, or `fill-extrusion` blocks from the tile's own `height` (`min_height` at the base), below the country line |
+| `name`, `description` | text up to 80 and 280 characters                            | none            | Not drawn                                                                                                              |
 
 With a label language chosen (say `hi`), the Protomaps style draws the chosen name and,
 under it, the place's local name when its script differs ("मुंबई" over "Mumbai").
