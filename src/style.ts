@@ -2,6 +2,7 @@ import { layers } from '@protomaps/basemaps';
 import type { Flavor } from '@protomaps/basemaps';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
+import { buildings3d } from './buildings';
 import { withDensity, withRoadWeight } from './density';
 import { flavourFor } from './flavours';
 import { nightLayers } from './night';
@@ -141,6 +142,7 @@ export function buildLayers(
   out = soiBoundaries(out);
   out = countryLine(out, theme);
   if (record.base === 'night') out = nightLayers(out);
+  if (record.buildings === '3d') out = buildings3d(out);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
   if ((options.lakes ?? 'regional') === 'regional') out = laterWaterLabels(out);
   out = withDensity(out, record.density);

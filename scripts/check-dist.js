@@ -36,6 +36,7 @@ const VARIANTS = [
   { density: { labels: 'high' } },
   { roadWeight: 'thin' },
   { roadWeight: 'bold' },
+  { buildings: '3d' },
   { lang: 'hi' },
   { lang: 'ta' },
   {

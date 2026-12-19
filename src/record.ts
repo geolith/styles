@@ -40,6 +40,13 @@ export interface StyleRecord {
   readonly labelNames?: 'single' | 'with-local';
   readonly density?: Density;
   readonly roadWeight?: RoadWeight;
+  /**
+   * How buildings are drawn: `flat` (default) is the house fill; `3d` draws
+   * them as `fill-extrusion` blocks, lifted by the tile's own `height` and
+   * grounded at `min_height`, in the house building colour, before the country
+   * line.
+   */
+  readonly buildings?: 'flat' | '3d';
   /** What the user calls the style. Not drawn anywhere. */
   readonly name?: string;
   readonly description?: string;
@@ -142,6 +149,12 @@ export const styleRecordSchema = {
       },
     },
     roadWeight: { type: 'string', enum: ['thin', 'normal', 'bold'] },
+    buildings: {
+      type: 'string',
+      enum: ['flat', '3d'],
+      description:
+        'Buildings as the house flat fill (flat) or as 3D fill-extrusion blocks in the house colour (3d).',
+    },
     name: { type: 'string', minLength: 1, maxLength: 80 },
     description: { type: 'string', maxLength: 280 },
   },
