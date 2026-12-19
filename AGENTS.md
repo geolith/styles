@@ -140,6 +140,7 @@ open (`chore(main): release X.Y.Z`). To release:
 | The English label rules                | `src/english.ts`        |
 | The country line, oceans, water zoom   | `src/labels.ts`         |
 | Suburb and spot-of-land place layers   | `src/places.ts`         |
+| The address label and its layer        | `src/addresses.ts`      |
 | What the tiles may lack                | `src/tile-fallbacks.ts` |
 
 <!-- house:js:start v=c69742f014fc20e4c3fff131450d14b418a043ddc687531f3ddc66e0823d9181 -->

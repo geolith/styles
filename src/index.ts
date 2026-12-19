@@ -27,6 +27,11 @@
  * - the tile's own names are used where the tile has one: a style here reads
  *   the 50 languages the tiles carry and never invents a name.
  */
+export {
+  ADDRESS_LABEL_MINZOOM,
+  ADDRESS_LAYER,
+  addressLabels,
+} from './addresses';
 export { channels, contrast, luminance, mix } from './contrast';
 export {
   colourValues,

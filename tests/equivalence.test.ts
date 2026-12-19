@@ -29,6 +29,11 @@ import type { BuildOptions, StyleRecord } from '../src/index';
 // can say what the layers were, not what the new look should be. Pinning the
 // old flavour keeps the comparison about everything else (layer order,
 // filters, widths, labels, geometry) instead of excusing every colour at once.
+//
+// Two differences are the package's on purpose and are written out below rather
+// than excused: the `pgf:` reads, rewritten to the plain names the tiles carry,
+// and the address label, moved onto the `addresses` source-layer at zoom 17
+// because the tiles moved their address points out of `buildings`.
 const SITES: readonly {
   readonly name: string;
   readonly record: (base: 'light' | 'dark') => StyleRecord;
@@ -143,6 +148,25 @@ const withoutSpotSplit = (
         : layer;
     });
 
+/**
+ * The shipped address label, pointed at the layer the tiles now carry.
+ *
+ * geolith's tiles moved every address point out of `buildings` into the
+ * `addresses` source-layer at z15 (geolith PR #28), so the package points
+ * Protomaps' own `address_label` layer at that layer and starts it at 17
+ * (the tiles overzoom from z15). Font stack, size, halo, colour tokens, filter
+ * and the house-number read are the golden's, unchanged: the golden is the
+ * independent expected value for every other field of the layer.
+ */
+const addressesMoved = (
+  layers: readonly LayerSpecification[],
+): LayerSpecification[] =>
+  layers.map((layer) =>
+    layer.id === 'address_label'
+      ? { ...layer, 'source-layer': 'addresses', minzoom: 17 }
+      : layer,
+  );
+
 describe('a built style is the style the sites shipped', () => {
   for (const site of SITES)
     for (const base of ['light', 'dark'] as const)
@@ -152,7 +176,7 @@ describe('a built style is the style the sites shipped', () => {
         const built = buildLayers(site.record(base), site.options(base));
         const withoutBorder = (layers: LayerSpecification[]) =>
           layers.filter((layer) => layer.id !== 'boundaries_country');
-        const plain = plainNames(expected.layers);
+        const plain = addressesMoved(plainNames(expected.layers));
         // A dark ground's name inks are lifted to read at 4.5:1
         // (`readableLabels`, 22 December 2026): the golden holds the ink the
         // sites shipped, so it takes the same lift before the comparison, and
