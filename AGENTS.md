@@ -460,3 +460,11 @@ and does not need billing.
 - [ ] Secret scanning and push protection on where the plan allows it
 
 <!-- house:js:end -->
+
+## Leak guard (21 Dec 2026)
+
+The pre-push hook, `pr-merge` (its `leak_gate`) and the daily sweep block
+private facts and secrets (account ids, internal Worker names, private hosts,
+home paths, personal e-mails, `.env` files, upstream attribution, AI credit
+lines) in every commit, with no override. **The allowlist is closed: an agent
+must not add an entry to it to get a push or a merge through.** Fix the commit.
