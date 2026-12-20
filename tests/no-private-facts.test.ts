@@ -108,10 +108,10 @@ describe('no private facts', () => {
 });
 
 /**
- * Stricter private-repository patterns (stricter sweep, 20 Dec 2026): a private
- * repository named in backticks, a path that starts with the private web or
- * cloud folder, a cloud name followed by a docs path, the ".. plus name"
- * sibling path form, and the name#number form. Every geolith repo's
+ * Private-repository reference patterns: a private repository named in
+ * backticks, a path that starts with the private web or cloud folder, a cloud
+ * name followed by a docs path, the sibling form with a parent and a quoted
+ * name, and a name followed by a number sign and digits. Every geolith repo's
  * no-private-facts guard carries this same list: keep the lists identical.
  */
 const tick = String.fromCharCode(96);
@@ -133,16 +133,14 @@ describe('the stricter private-repo patterns', () => {
     const web = ['w', 'eb'].join('');
     expect(namesPrivateRepoRef(`${tick}cloud${tick}`)).toBe(true);
     expect(namesPrivateRepoRef(`${tick}web${tick}`)).toBe(true);
-    expect(namesPrivateRepoRef([web, '/apps/marketing/site.ts'].join(''))).toBe(
-      true,
-    );
-    expect(namesPrivateRepoRef([cloud, ' docs' + '/RUNBOOK.md'].join(''))).toBe(
+    expect(namesPrivateRepoRef([web, '/src/example.ts'].join(''))).toBe(true);
+    expect(namesPrivateRepoRef([cloud, ' docs' + '/GUIDE.md'].join(''))).toBe(
       true,
     );
     expect(
       namesPrivateRepoRef([q + '..' + q + ', ' + q + cloud + q].join('')),
     ).toBe(true);
-    expect(namesPrivateRepoRef([cloud, '#422'].join(''))).toBe(true);
+    expect(namesPrivateRepoRef([cloud, '#1'].join(''))).toBe(true);
     expect(namesPrivateRepoRef('the wasm-bindgen web glue')).toBe(false);
     expect(namesPrivateRepoRef('a docs link in the error body')).toBe(false);
     expect(namesPrivateRepoRef('release config type docs in json')).toBe(false);
