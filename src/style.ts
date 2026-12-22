@@ -18,6 +18,7 @@ import {
   countryLine,
   englishOceans,
   laterWaterLabels,
+  readableLabels,
   singleNames,
 } from './labels';
 import type { BaseName, StyleRecord } from './record';
@@ -137,6 +138,9 @@ export function buildLayers(
   // positioned-glyph runs: a Devanagari style that kept those reads would draw
   // no Hindi, Nepali or Marathi label at all.
   out = withoutPositionedGlyphs(out) as LayerSpecification[];
+  // A dark ground needs light names: the flavour's inks are lifted to read.
+  if (record.base === 'dark' || record.base === 'black')
+    out = readableLabels(out);
   if ((record.labelNames ?? 'single') === 'single')
     out = singleNames(out, lang);
   out = soiBoundaries(out);

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { namedFlavor } from '@protomaps/basemaps';
 
 import { buildLayers } from '../src/style';
+import { readableLabels } from '../src/labels';
 import type { BuildOptions, StyleRecord } from '../src/index';
 
 // The bar this package was created to meet: a style it builds is the style the
@@ -113,10 +114,14 @@ describe('a built style is the style the sites shipped', () => {
         const built = buildLayers(site.record(base), site.options(base));
         const withoutBorder = (layers: LayerSpecification[]) =>
           layers.filter((layer) => layer.id !== 'boundaries_country');
+        const plain = plainNames(expected.layers);
+        // A dark ground's name inks are lifted to read at 4.5:1
+        // (`readableLabels`, 22 December 2026): the golden holds the ink the
+        // sites shipped, so it takes the same lift before the comparison, and
+        // every other byte of every layer still has to match.
+        const lifted = base === 'dark' ? readableLabels(plain) : plain;
         expect(site.name === 'viewer' ? withoutBorder(built) : built).toEqual(
-          site.name === 'viewer'
-            ? withoutBorder(plainNames(expected.layers))
-            : plainNames(expected.layers),
+          site.name === 'viewer' ? withoutBorder(lifted) : lifted,
         );
       });
 });

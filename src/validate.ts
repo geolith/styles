@@ -1,7 +1,7 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
-import { contrast } from './contrast';
+import { MIN_LABEL_CONTRAST, contrast } from './contrast';
 import { flavourFor } from './flavours';
 import {
   colourValues,
@@ -58,7 +58,7 @@ export const MAX_STYLE_BYTES = 200 * 1024;
 export const MAX_RECORD_BYTES = 8 * 1024;
 
 /** The contrast a label needs against its halo. */
-export const MIN_LABEL_CONTRAST = 4.5;
+export { MIN_LABEL_CONTRAST } from './contrast';
 
 /** The contrast a country line needs against every ground it can cross. */
 export const MIN_COUNTRY_LINE_CONTRAST = 3;
