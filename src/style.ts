@@ -138,9 +138,6 @@ export function buildLayers(
   // positioned-glyph runs: a Devanagari style that kept those reads would draw
   // no Hindi, Nepali or Marathi label at all.
   out = withoutPositionedGlyphs(out) as LayerSpecification[];
-  // A dark ground needs light names: the flavour's inks are lifted to read.
-  if (record.base === 'dark' || record.base === 'black')
-    out = readableLabels(out);
   if ((record.labelNames ?? 'single') === 'single')
     out = singleNames(out, lang);
   out = soiBoundaries(out);
@@ -153,6 +150,10 @@ export function buildLayers(
   out = withRoadWeight(out, record.roadWeight);
   if (record.labels === 'english')
     out = [...englishOnly(out), ...englishLabelLayers(theme)];
+  // A dark ground needs light names: every ink of the finished document is
+  // lifted to read (the English labels the theme adds included).
+  if (record.base === 'dark' || record.base === 'black')
+    out = readableLabels(out);
   return out;
 }
 
