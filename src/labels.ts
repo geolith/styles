@@ -1,40 +1,80 @@
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 
-import { MIN_LABEL_CONTRAST, contrast, mix } from './contrast';
+import { MIN_LABEL_CONTRAST, channels, contrast, mix } from './contrast';
 import type { Theme } from './theme';
 
 /** The ground a name with no halo sits on in a dark base: the house background. */
 const DARK_GROUND = '#191B1F';
 
-/** `ink` mixed toward white until it reads at `min` over `ground`. */
-function lift(ink: string, ground: string, min: number): string {
-  let best = ink;
-  for (let step = 1; step <= 32; step += 1) {
-    if ((contrast(best, ground) ?? 0) >= min) break;
-    best = mix('#ffffff', ink, step / 32);
+/** Every `#rrggbb` colour inside an ink, an expression's own colours included. */
+function coloursOf(node: unknown, out: string[] = []): string[] {
+  if (typeof node === 'string') {
+    if (channels(node) !== null) out.push(node);
+  } else if (Array.isArray(node)) {
+    for (const part of node) coloursOf(part, out);
+  } else if (node !== null && typeof node === 'object') {
+    for (const part of Object.values(node)) coloursOf(part, out);
   }
-  return best;
+  return out;
+}
+
+/** The same ink with every colour mixed `amount` of the way to white. */
+function towardWhite(node: unknown, amount: number): unknown {
+  if (typeof node === 'string')
+    return channels(node) === null ? node : mix('#ffffff', node, amount);
+  if (Array.isArray(node)) return node.map((part) => towardWhite(part, amount));
+  if (node !== null && typeof node === 'object')
+    return Object.fromEntries(
+      Object.entries(node).map(([key, part]) => [
+        key,
+        towardWhite(part, amount),
+      ]),
+    );
+  return node;
 }
 
 /**
  * Every name's ink lifted until it reads on the ground beside it, for a dark
  * base: its halo when it has one, the background when it has not. The dark
  * flavour's own inks measure 1.5 to 3.8:1 there, hard to read on a dark ground.
- * An ink given as an expression (a point of interest's category colours) is
- * left as it is.
+ *
+ * One lift for the whole style, not one per name: mixing every ink toward white
+ * by the same amount keeps their order, so a country name stays brighter than a
+ * suburb and a city name brighter than a street (a per-name lift to the same
+ * floor flattened them). Colours inside an expression take the same lift.
  */
 export function readableLabels(
   layers: readonly LayerSpecification[],
 ): LayerSpecification[] {
-  return layers.map((layer) => {
-    if (layer.type !== 'symbol') return layer;
+  const read = (layer: LayerSpecification) => {
+    if (layer.type !== 'symbol') return null;
     const ink = layer.paint?.['text-color'];
-    if (typeof ink !== 'string') return layer;
+    if (ink === undefined) return null;
     const halo = layer.paint?.['text-halo-color'];
-    const ground = typeof halo === 'string' ? halo : DARK_GROUND;
-    const lifted = lift(ink, ground, MIN_LABEL_CONTRAST);
-    if (lifted === ink) return layer;
-    return { ...layer, paint: { ...layer.paint, 'text-color': lifted } };
+    return {
+      ink,
+      ground: typeof halo === 'string' ? halo : DARK_GROUND,
+    };
+  };
+  const reads = (layer: LayerSpecification, amount: number): boolean => {
+    const one = read(layer);
+    if (one === null) return true;
+    return coloursOf(towardWhite(one.ink, amount)).every(
+      (colour) => (contrast(colour, one.ground) ?? 0) >= MIN_LABEL_CONTRAST,
+    );
+  };
+  let amount = 0;
+  while (amount < 1 && !layers.every((layer) => reads(layer, amount)))
+    amount = Math.min(1, amount + 1 / 32);
+  return layers.map((layer) => {
+    const one = read(layer);
+    if (one === null) return layer;
+    const lifted = towardWhite(one.ink, amount);
+    if (JSON.stringify(lifted) === JSON.stringify(one.ink)) return layer;
+    return {
+      ...layer,
+      paint: { ...layer.paint, 'text-color': lifted },
+    } as LayerSpecification;
   });
 }
 
