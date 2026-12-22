@@ -1,6 +1,42 @@
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 
+import { MIN_LABEL_CONTRAST, contrast, mix } from './contrast';
 import type { Theme } from './theme';
+
+/** The ground a name with no halo sits on in a dark base: the house background. */
+const DARK_GROUND = '#191B1F';
+
+/** `ink` mixed toward white until it reads at `min` over `ground`. */
+function lift(ink: string, ground: string, min: number): string {
+  let best = ink;
+  for (let step = 1; step <= 32; step += 1) {
+    if ((contrast(best, ground) ?? 0) >= min) break;
+    best = mix('#ffffff', ink, step / 32);
+  }
+  return best;
+}
+
+/**
+ * Every name's ink lifted until it reads on the ground beside it, for a dark
+ * base: its halo when it has one, the background when it has not. The dark
+ * flavour's own inks measure 1.5 to 3.8:1 there, hard to read on a dark ground.
+ * An ink given as an expression (a point of interest's category colours) is
+ * left as it is.
+ */
+export function readableLabels(
+  layers: readonly LayerSpecification[],
+): LayerSpecification[] {
+  return layers.map((layer) => {
+    if (layer.type !== 'symbol') return layer;
+    const ink = layer.paint?.['text-color'];
+    if (typeof ink !== 'string') return layer;
+    const halo = layer.paint?.['text-halo-color'];
+    const ground = typeof halo === 'string' ? halo : DARK_GROUND;
+    const lifted = lift(ink, ground, MIN_LABEL_CONTRAST);
+    if (lifted === ink) return layer;
+    return { ...layer, paint: { ...layer.paint, 'text-color': lifted } };
+  });
+}
 
 /**
  * The country line in the theme's colour, a little heavier than the flavour

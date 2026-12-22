@@ -7,6 +7,13 @@
  * version is not one.
  */
 
+/**
+ * The contrast a label needs against the ground beside it: its halo when it
+ * has one, the map's ground when it has not. Kept with the maths so a style
+ * builder and a validator read one number.
+ */
+export const MIN_LABEL_CONTRAST = 4.5;
+
 /** The channels of `#rrggbb` as 0–255, or `null` for a string that is not one. */
 export function channels(color: string): [number, number, number] | null {
   const match = /^#([0-9a-f]{6})$/i.exec(color.trim());
