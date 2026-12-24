@@ -43,6 +43,35 @@ export function closerSuburbs(
 }
 
 /**
+ * A spot's name size: 9.5 at zoom 12 against a town's 12 and a suburb's 9.65,
+ * 12 at zoom 14 against a suburb's 14, 16 at zoom 18 against a suburb's 24. In italic and sentence
+ * case it reads as the quietest name, and it is still large enough to read.
+ */
+const SPOT_SIZE = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  10,
+  8,
+  12,
+  9.5,
+  14,
+  12,
+  18,
+  16,
+] as unknown as ExpressionSpecification;
+
+/** The ink and the halo of the suburb layer, the colours a spot takes. */
+function spotInk(suburb: LayerSpecification): Record<string, unknown> {
+  const paint = (suburb.paint ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    ['text-color', 'text-halo-color', 'text-halo-width']
+      .filter((key) => paint[key] !== undefined)
+      .map((key) => [key, paint[key]]),
+  );
+}
+
+/**
  * The id of the layer that draws a named spot of land with nobody living on it.
  */
 export const SPOT_LAYER = 'places_locality_spot';
@@ -58,8 +87,8 @@ export const SPOT_LAYER = 'places_locality_spot';
  * people). In a city those spots (Shorts Corner, Coleman Oval) claimed their
  * place before the suburbs around them (Rosehill, Harris Park, Granville).
  *
- * The spots move to a layer of their own, a copy of `places_locality` with the
- * same layout and paint, listed just below `places_subplace` (so after it in
+ * The spots move to a layer of their own, a copy of `places_locality` in the
+ * ink of a suburb, in italic and smaller, listed just below `places_subplace` (so after it in
  * the placing order, which runs from the last layer of the list to the first).
  * `places_locality` keeps the towns, the villages, the
  * hamlets and a locality with no detail, in its own place. A spot is still
@@ -84,7 +113,7 @@ export function spotsBelowSuburbs(
     }
     if (layer.id === 'places_subplace') {
       const source = layers.find((one) => one.id === 'places_locality');
-      if (source?.type === 'symbol')
+      if (source?.type === 'symbol' && layer.type === 'symbol')
         out.push({
           ...source,
           id: SPOT_LAYER,
@@ -93,6 +122,16 @@ export function spotsBelowSuburbs(
             ['==', ['get', 'kind'], 'locality'],
             ['==', ['get', 'kind_detail'], 'locality'],
           ] as unknown as FilterSpecification,
+          // Quieter than a town and than a suburb: the suburb's own ink and
+          // halo (a token of every base, the night look and the dark lift
+          // included), set in italic, in sentence case, smaller than the
+          // suburb name at every zoom.
+          layout: {
+            ...source.layout,
+            'text-font': ['Noto Sans Italic'],
+            'text-size': SPOT_SIZE,
+          },
+          paint: { ...source.paint, ...spotInk(layer) },
         });
       out.push(layer);
       continue;

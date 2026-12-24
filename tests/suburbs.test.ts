@@ -10,6 +10,7 @@ import type { LayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { BASES, buildLayers, houseRecord } from '../src/index';
+import { SPOT_LAYER } from '../src/places';
 import type { BaseName, StyleRecord } from '../src/index';
 
 // MapLibre places the symbol layers from the top of the list down, and the
@@ -137,6 +138,62 @@ describe('a spot of land with a name is placed after the suburbs', () => {
       expect(paddingAt(layers, 'places_subplace', 12)).toBeLessThanOrEqual(8);
       expect(paddingAt(layers, 'places_subplace', 5)).toBe(2);
       expect(paddingAt(layers, 'places_subplace', 8)).toBe(4);
+    });
+
+  // A spot of land with nobody on it is the quietest name: weaker than a town
+  // and than a suburb at zoom 12. The ink a base draws a town and a suburb in
+  // is that base's own token (written here by hand from the Protomaps flavour
+  // of each base; a dark ground lifts every ink toward white, so `dark` and
+  // `black` hold the lifted values). The spot takes the suburb's ink, or in the
+  // night look, where a town and a suburb share one ink, the paler ink of its
+  // second line. Sizes at zoom 12: a town 12, a spot 9.5, a suburb 9.65 (the
+  // night look 10.92, `night.ts`'s own suburb size).
+  const INKS: readonly [BaseName, string, string, string][] = [
+    ['light', '#5c5c5c', '#8f8f8f', '#8f8f8f'],
+    ['dark', '#b8b8b8', '#a3a3a3', '#a3a3a3'],
+    ['white', '#5c5c5c', '#8f8f8f', '#8f8f8f'],
+    ['grayscale', '#474747', '#7a7a7a', '#7a7a7a'],
+    ['black', '#bcbcbc', '#949494', '#949494'],
+    ['night', '#f4f6fb', '#f4f6fb', '#d0dbf8'],
+  ];
+  const paintOf = (layers: readonly LayerSpecification[], id: string) =>
+    (layers.find((one) => one.id === id)?.paint ?? {}) as Record<
+      string,
+      string
+    >;
+  const sizeAt = (layers: readonly LayerSpecification[], id: string) => {
+    const layer = layers.find((one) => one.id === id);
+    if (layer === undefined) throw new Error(`no ${id} layer`);
+    const parsed = createExpression(
+      (layer.layout as Record<string, unknown>)['text-size'] as never,
+      latest.layout_symbol['text-size'] as never,
+    );
+    if (parsed.result !== 'success') throw new Error('size does not compile');
+    return Number(
+      parsed.value.evaluate({ zoom: 12 }, {
+        type: 'Point',
+        properties: { population_rank: 3 },
+        id: 1,
+      } as never),
+    );
+  };
+  for (const [base, town, suburb, spot] of INKS)
+    it(`${base}: at zoom 12 a spot is weaker than a town and no louder than a suburb`, () => {
+      const layers = buildLayers(houseRecord(base));
+      expect(paintOf(layers, 'places_locality')['text-color']).toBe(town);
+      expect(paintOf(layers, 'places_subplace')['text-color']).toBe(suburb);
+      expect(paintOf(layers, SPOT_LAYER)['text-color']).toBe(spot);
+      expect(spot).not.toBe(town);
+      expect(sizeAt(layers, SPOT_LAYER)).toBe(9.5);
+      expect(sizeAt(layers, SPOT_LAYER)).toBeLessThan(
+        sizeAt(layers, 'places_subplace'),
+      );
+      expect(sizeAt(layers, SPOT_LAYER)).toBeLessThan(
+        sizeAt(layers, 'places_locality'),
+      );
+      const font = (layers.find((one) => one.id === SPOT_LAYER)?.layout ??
+        {}) as Record<string, unknown>;
+      expect(font['text-font']).toEqual(['Noto Sans Italic']);
     });
 
   it('puts nothing but the spot layer between the ground and the suburbs', () => {
