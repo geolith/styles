@@ -180,9 +180,10 @@ describe('the motorway and the main road show on the white ground', () => {
     if (layer === undefined) throw new Error(`no ${id} layer`);
     return (layer.paint as Record<string, string>)['line-color'] ?? '';
   };
-  // #adadad on #ffffff is 2.3:1; the Protomaps white #ebebeb was 1.2:1.
-  it('draws roads_highway and roads_major in #adadad on white', () => {
-    expect(colour('white', 'roads_highway')).toBe('#adadad');
+  // Contrast with #ffffff worked by hand: #999999 is 2.8:1, #adadad 2.3:1; the
+  // Protomaps white #ebebeb was 1.2:1. The motorway is the darker of the two.
+  it('draws roads_highway in #999999 and roads_major in #adadad on white', () => {
+    expect(colour('white', 'roads_highway')).toBe('#999999');
     expect(colour('white', 'roads_major')).toBe('#adadad');
   });
   it('leaves the other bases as they were', () => {

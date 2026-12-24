@@ -142,10 +142,15 @@ export function mainRoadShieldsFirst(
  *
  * The Protomaps white flavour draws a motorway and a main road in `#ebebeb`,
  * a line on a `#ffffff` ground with a white casing: 1.2:1, so at zoom 9 the
- * roads vanish and only their numbers are left. They take the flavour's own
- * `#adadad`, the ink it draws its minor road names in (2.3:1 on the ground).
+ * roads vanish and only their numbers are left. A main road takes the
+ * flavour's `#adadad`, the ink it draws its minor road names in (2.3:1 on the
+ * ground), and a motorway the darker `#999999`, the ink of its major road
+ * names (2.8:1), so a motorway still reads stronger than a main road.
  */
-const WHITE_MAIN_ROAD = '#adadad';
+const WHITE_ROAD_INK: Readonly<Record<string, string>> = {
+  roads_highway: '#999999',
+  roads_major: '#adadad',
+};
 
 /** The motorway and main road layers, readable on the white ground. */
 export function visibleMainRoads(
@@ -153,12 +158,12 @@ export function visibleMainRoads(
   base: BaseName,
 ): LayerSpecification[] {
   if (base !== 'white') return [...layers];
-  return layers.map((layer) =>
-    (layer.id === 'roads_highway' || layer.id === 'roads_major') &&
-    layer.type === 'line'
-      ? { ...layer, paint: { ...layer.paint, 'line-color': WHITE_MAIN_ROAD } }
-      : layer,
-  );
+  return layers.map((layer) => {
+    const ink = WHITE_ROAD_INK[layer.id];
+    return ink !== undefined && layer.type === 'line'
+      ? { ...layer, paint: { ...layer.paint, 'line-color': ink } }
+      : layer;
+  });
 }
 
 /** Every low-zoom repair of this file, in order. */
