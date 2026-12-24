@@ -138,18 +138,24 @@ export function mainRoadShieldsFirst(
 }
 
 /**
- * The line of the main roads on the white ground.
+ * The line of the main roads on the white ground, in the overview only.
  *
  * The Protomaps white flavour draws a motorway and a main road in `#ebebeb`,
  * a line on a `#ffffff` ground with a white casing: 1.2:1, so at zoom 9 the
- * roads vanish and only their numbers are left. A main road takes the
- * flavour's `#adadad`, the ink it draws its minor road names in (2.3:1 on the
- * ground), and a motorway the darker `#999999`, the ink of its major road
- * names (2.8:1), so a motorway still reads stronger than a main road.
+ * roads vanish and only their numbers are left. Up to zoom 10 a main road
+ * takes the flavour's `#adadad`, the ink it draws its minor road names in
+ * (2.3:1 on the ground), and a motorway the darker `#999999`, the ink of its
+ * major road names (2.8:1). Between zoom 10 and 12 the colour ramps back to
+ * the flavour's own, and from zoom 12 up every road is as the flavour draws it:
+ * white is a quiet ground, and a road line must not outweigh the names on it.
+ * A bridge takes the same ramp as its road, so a motorway has no gap at its
+ * flyover; a bridge of a main road starts at zoom 12 and needs none.
  */
-const WHITE_ROAD_INK: Readonly<Record<string, string>> = {
+const WHITE_OVERVIEW_INK: Readonly<Record<string, string>> = {
   roads_highway: '#999999',
+  roads_bridges_highway: '#999999',
   roads_major: '#adadad',
+  roads_bridges_major: '#adadad',
 };
 
 /** The motorway and main road layers, readable on the white ground. */
@@ -159,9 +165,26 @@ export function visibleMainRoads(
 ): LayerSpecification[] {
   if (base !== 'white') return [...layers];
   return layers.map((layer) => {
-    const ink = WHITE_ROAD_INK[layer.id];
-    return ink !== undefined && layer.type === 'line'
-      ? { ...layer, paint: { ...layer.paint, 'line-color': ink } }
+    const ink = WHITE_OVERVIEW_INK[layer.id];
+    const own = (layer.paint as Record<string, unknown> | undefined)?.[
+      'line-color'
+    ];
+    return ink !== undefined && layer.type === 'line' && own !== undefined
+      ? {
+          ...layer,
+          paint: {
+            ...layer.paint,
+            'line-color': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              10,
+              ink,
+              12,
+              own,
+            ] as unknown as ExpressionSpecification,
+          },
+        }
       : layer;
   });
 }

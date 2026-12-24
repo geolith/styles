@@ -5,6 +5,7 @@ import {
   createExpression,
   featureFilter,
   latest,
+  normalizePropertyExpression,
 } from '@maplibre/maplibre-gl-style-spec';
 import type { LayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vite-plus/test';
@@ -174,22 +175,72 @@ describe('of two towns that touch, the larger is placed first', () => {
   });
 });
 
-describe('the motorway and the main road show on the white ground', () => {
-  const colour = (base: BaseName, id: string): string => {
+describe('the motorway and the main road show on the white ground, in the overview only', () => {
+  // The line colour of a layer at a zoom, read through the style spec's own
+  // expression evaluator.
+  const colourAt = (base: BaseName, id: string, zoom: number): string => {
     const layer = layersOf(base).find((one) => one.id === id);
     if (layer === undefined) throw new Error(`no ${id} layer`);
-    return (layer.paint as Record<string, string>)['line-color'] ?? '';
+    const expression = normalizePropertyExpression(
+      (layer.paint as Record<string, unknown>)['line-color'] as never,
+      'line-color',
+      latest.paint_line['line-color'] as never,
+    );
+    const c = expression.evaluate(
+      { zoom } as never,
+      {
+        type: 2,
+        properties: {},
+        id: 1,
+      } as never,
+    ) as unknown as { r: number; g: number; b: number };
+    const hex = (v: number) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, '0');
+    return `#${hex(c.r)}${hex(c.g)}${hex(c.b)}`;
   };
-  // Contrast with #ffffff worked by hand: #999999 is 2.8:1, #adadad 2.3:1; the
-  // Protomaps white #ebebeb was 1.2:1. The motorway is the darker of the two.
-  it('draws roads_highway in #999999 and roads_major in #adadad on white', () => {
-    expect(colour('white', 'roads_highway')).toBe('#999999');
-    expect(colour('white', 'roads_major')).toBe('#adadad');
+  // Worked by hand. In the overview (zoom 10 and below) a motorway is #999999
+  // (2.8:1 on #ffffff) and a main road #adadad (2.3:1); the Protomaps white
+  // flavour's own #ebebeb is 1.2:1. From zoom 12 up both are #ebebeb again,
+  // and so are the bridges, which never changed.
+  const OWN = '#ebebeb';
+  const LAYERS = [
+    'roads_highway',
+    'roads_major',
+    'roads_bridges_highway',
+  ] as const;
+  const NEW = {
+    roads_highway: '#999999',
+    roads_major: '#adadad',
+    roads_bridges_highway: '#999999',
+  } as const;
+  for (const id of LAYERS) {
+    for (const zoom of [3, 6, 9, 10])
+      it(`white, ${id} at zoom ${zoom}: ${NEW[id]}`, () => {
+        expect(colourAt('white', id, zoom)).toBe(NEW[id]);
+      });
+    for (const zoom of [12, 13, 14, 16, 18])
+      it(`white, ${id} at zoom ${zoom}: the flavour's own ${OWN}`, () => {
+        expect(colourAt('white', id, zoom)).toBe(OWN);
+      });
+    it(`white, ${id} at zoom 11 is between the two, and a motorway is darker than a main road`, () => {
+      const at11 = colourAt('white', id, 11);
+      expect(at11 > NEW[id]).toBe(true);
+      expect(at11 < OWN).toBe(true);
+    });
+  }
+  it('keeps a motorway darker than a main road at every overview zoom', () => {
+    for (const zoom of [6, 9, 10, 11])
+      expect(
+        colourAt('white', 'roads_highway', zoom) <
+          colourAt('white', 'roads_major', zoom),
+      ).toBe(true);
   });
   it('leaves the other bases as they were', () => {
-    expect(colour('light', 'roads_highway')).toBe('#A9B3C2');
-    expect(colour('light', 'roads_major')).toBe('#A9B3C2');
-    expect(colour('grayscale', 'roads_highway')).toBe('#ebebeb');
-    expect(colour('grayscale', 'roads_major')).toBe('#ebebeb');
+    for (const zoom of [9, 14])
+      expect(colourAt('light', 'roads_highway', zoom)).toBe('#a9b3c2');
+    for (const zoom of [9, 14])
+      expect(colourAt('grayscale', 'roads_major', zoom)).toBe(OWN);
   });
 });

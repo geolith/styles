@@ -174,6 +174,8 @@ const withoutSpotSplit = (
         layer.id === 'water_label_ocean' ||
         layer.id === 'roads_shields' ||
         layer.id === 'roads_highway' ||
+        layer.id === 'roads_bridges_highway' ||
+        layer.id === 'roads_bridges_major' ||
         layer.id === 'roads_major'
       ) {
         const own = shipped.find((one) => one.id === layer.id);
