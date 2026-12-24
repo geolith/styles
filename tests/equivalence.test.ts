@@ -159,8 +159,41 @@ const withoutSpotSplit = (
   shipped: readonly LayerSpecification[],
 ): LayerSpecification[] =>
   built
-    .filter((layer) => layer.id !== 'places_locality_spot')
+    .filter(
+      (layer) =>
+        layer.id !== 'places_locality_spot' &&
+        layer.id !== 'water_label_strait' &&
+        layer.id !== 'roads_shields_minor',
+    )
     .map((layer) => {
+      // The overview repairs (`tests/overview.test.ts` proves each with
+      // hand-written values): the town sort key, the ocean and shield
+      // filters, the white ground's motorway and main road colour.
+      if (
+        layer.id === 'places_locality' ||
+        layer.id === 'water_label_ocean' ||
+        layer.id === 'roads_shields' ||
+        layer.id === 'roads_highway' ||
+        layer.id === 'roads_major'
+      ) {
+        const own = shipped.find((one) => one.id === layer.id);
+        if (own === undefined || layer.type !== own.type) return layer;
+        const unrepaired: Record<string, unknown> = { ...layer };
+        if ('filter' in own) unrepaired['filter'] = own.filter;
+        const layout = own.layout as Record<string, unknown> | undefined;
+        if (layout?.['symbol-sort-key'] !== undefined)
+          unrepaired['layout'] = {
+            ...layer.layout,
+            'symbol-sort-key': layout['symbol-sort-key'],
+          };
+        const paint = own.paint as Record<string, unknown> | undefined;
+        if (paint?.['line-color'] !== undefined)
+          unrepaired['paint'] = {
+            ...layer.paint,
+            'line-color': paint['line-color'],
+          };
+        return unrepaired as unknown as LayerSpecification;
+      }
       if (layer.id === 'places_subplace' && layer.type === 'symbol') {
         const own = shipped.find((one) => one.id === layer.id);
         return own?.type === 'symbol' &&

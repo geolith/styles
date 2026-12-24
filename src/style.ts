@@ -35,6 +35,7 @@ import type { TileSourceOptions } from './source';
 import { COUNTRY_WIDTH, HOUSE_FLAVOUR, HOUSE_LIGHT, themeOf } from './theme';
 import type { Theme } from './theme';
 import { soiBoundaries } from './india';
+import { overviewRepairs } from './overview';
 import { closerSuburbs, spotsBelowSuburbs } from './places';
 import { withFallbacks, withoutPositionedGlyphs } from './tile-fallbacks';
 import type { FontOptions } from './tile-fallbacks';
@@ -143,6 +144,7 @@ export function buildLayers(
   // no Hindi, Nepali or Marathi label at all.
   out = withoutPositionedGlyphs(out) as LayerSpecification[];
   out = closerSuburbs(spotsBelowSuburbs(out));
+  out = overviewRepairs(out, record.base);
   if ((record.labelNames ?? 'single') === 'single')
     out = singleNames(out, lang);
   out = soiBoundaries(out);
