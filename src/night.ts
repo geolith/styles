@@ -321,6 +321,7 @@ function nightLayer(layer: LayerSpecification): LayerSpecification {
         { 'text-halo-width': 1.6 },
       );
     case 'places_locality':
+    case 'places_locality_spot':
     case 'places_region':
       return patch(
         withLocalField(layer),

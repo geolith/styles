@@ -105,6 +105,44 @@ const plainNames = (
     JSON.stringify(layers).replaceAll('pgf:', ''),
   ) as LayerSpecification[];
 
+/**
+ * The built layers with the one split the package made on purpose set aside.
+ *
+ * The sites drew every `kind = locality` place in one layer. The package draws
+ * the spots with no people (`kind_detail = locality`) in a layer of their own
+ * below the suburbs, and keeps 8 px, not 18, round a suburb name at zoom 12.
+ * Set aside here: that layer, the filter of `places_locality` (narrowed to the
+ * places that are not such a spot) and the suburb layer's `text-padding`.
+ * `tests/suburbs.test.ts` proves all three with hand-written values; every other
+ * byte of every layer is still compared with what the sites shipped.
+ */
+const withoutSpotSplit = (
+  built: readonly LayerSpecification[],
+  shipped: readonly LayerSpecification[],
+): LayerSpecification[] =>
+  built
+    .filter((layer) => layer.id !== 'places_locality_spot')
+    .map((layer) => {
+      if (layer.id === 'places_subplace' && layer.type === 'symbol') {
+        const own = shipped.find((one) => one.id === layer.id);
+        return own?.type === 'symbol' &&
+          own.layout?.['text-padding'] !== undefined
+          ? {
+              ...layer,
+              layout: {
+                ...layer.layout,
+                'text-padding': own.layout['text-padding'],
+              },
+            }
+          : layer;
+      }
+      if (layer.id !== 'places_locality') return layer;
+      const own = shipped.find((one) => one.id === layer.id);
+      return own !== undefined && 'filter' in own
+        ? { ...layer, filter: own.filter }
+        : layer;
+    });
+
 describe('a built style is the style the sites shipped', () => {
   for (const site of SITES)
     for (const base of ['light', 'dark'] as const)
@@ -120,9 +158,10 @@ describe('a built style is the style the sites shipped', () => {
         // sites shipped, so it takes the same lift before the comparison, and
         // every other byte of every layer still has to match.
         const lifted = base === 'dark' ? readableLabels(plain) : plain;
-        expect(site.name === 'viewer' ? withoutBorder(built) : built).toEqual(
-          site.name === 'viewer' ? withoutBorder(lifted) : lifted,
-        );
+        const compared = withoutSpotSplit(built, lifted);
+        expect(
+          site.name === 'viewer' ? withoutBorder(compared) : compared,
+        ).toEqual(site.name === 'viewer' ? withoutBorder(lifted) : lifted);
       });
 });
 
