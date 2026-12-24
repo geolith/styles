@@ -3,6 +3,7 @@ import type { Flavor } from '@protomaps/basemaps';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 import { buildings3d } from './buildings';
+import { addressLabels } from './addresses';
 import { withDensity, withRoadWeight } from './density';
 import { flavourFor } from './flavours';
 import { nightLayers } from './night';
@@ -106,6 +107,7 @@ export function themeFor(record: StyleRecord): Theme {
           : { color: color.color, width: COUNTRY_WIDTH },
     countryInk: override.countryInk ?? house.countryInk,
     oceanInk: override.oceanInk ?? house.oceanInk,
+    addressInk: house.addressInk,
     halo: override.halo ?? house.halo,
   };
 }
@@ -115,10 +117,11 @@ export function themeFor(record: StyleRecord): Theme {
  *
  * Every rule is a separate step over the same layer list, in this order: the
  * Protomaps ground of the record's flavour, the tile fallbacks, India's
- * boundary filter, the theme's country line, the night look's own paint (the
- * `night` base only), the ocean names, the water zoom,
- * the densities, the road weight, then the English label replacement. A rule
- * the record leaves at its default leaves the list exactly as it was, so a
+ * boundary filter, the theme's country line, the address label on the
+ * `addresses` source-layer in the theme's house-number ink, the night look's
+ * own paint (the `night` base only), the ocean names, the water zoom, the
+ * densities, the road weight, then the English label replacement. A rule the
+ * record leaves at its default leaves the list exactly as it was, so a
  * default record compiles to the document the sites shipped before this
  * package existed.
  */
@@ -144,6 +147,7 @@ export function buildLayers(
     out = singleNames(out, lang);
   out = soiBoundaries(out);
   out = countryLine(out, theme);
+  out = addressLabels(out, theme);
   if (record.base === 'night') out = nightLayers(out);
   if (record.buildings === '3d') out = buildings3d(out);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
