@@ -161,7 +161,11 @@ describe('a spot of land with a name is placed after the suburbs', () => {
       string,
       string
     >;
-  const sizeAt = (layers: readonly LayerSpecification[], id: string) => {
+  const sizeAt = (
+    layers: readonly LayerSpecification[],
+    id: string,
+    zoom = 12,
+  ) => {
     const layer = layers.find((one) => one.id === id);
     if (layer === undefined) throw new Error(`no ${id} layer`);
     const parsed = createExpression(
@@ -170,7 +174,7 @@ describe('a spot of land with a name is placed after the suburbs', () => {
     );
     if (parsed.result !== 'success') throw new Error('size does not compile');
     return Number(
-      parsed.value.evaluate({ zoom: 12 }, {
+      parsed.value.evaluate({ zoom }, {
         type: 'Point',
         properties: { population_rank: 3 },
         id: 1,
@@ -191,10 +195,74 @@ describe('a spot of land with a name is placed after the suburbs', () => {
       expect(sizeAt(layers, SPOT_LAYER)).toBeLessThan(
         sizeAt(layers, 'places_locality'),
       );
-      const font = (layers.find((one) => one.id === SPOT_LAYER)?.layout ??
-        {}) as Record<string, unknown>;
-      expect(font['text-font']).toEqual(['Noto Sans Italic']);
     });
+
+  // The spot's size by hand: linear from 8 at zoom 11 to 9.5 at 12, 12 at 14
+  // and 16 at 18. The suburb's size is the Protomaps ramp (exponential base
+  // 1.2: 8 at zoom 11, 14 at 14, 24 at 18) worked out by hand at each zoom.
+  const RAMP: readonly [number, number, number][] = [
+    [11, 8, 8],
+    [11.5, 8.75, 8.787],
+    [12, 9.5, 9.648],
+    [13, 10.75, 11.626],
+    [14, 12, 14],
+    [16, 14, 18.098],
+    [18, 16, 24],
+  ];
+  for (const base of ['light', 'dark', 'white', 'grayscale', 'black'] as const)
+    for (const [zoom, spot, suburb] of RAMP)
+      it(`${base}: at zoom ${zoom} a spot is ${spot} and a suburb ${suburb}, so the spot is never larger`, () => {
+        const layers = buildLayers(houseRecord(base));
+        expect(sizeAt(layers, SPOT_LAYER, zoom)).toBeCloseTo(spot, 2);
+        expect(sizeAt(layers, 'places_subplace', zoom)).toBeCloseTo(suburb, 2);
+        expect(sizeAt(layers, SPOT_LAYER, zoom)).toBeLessThanOrEqual(
+          sizeAt(layers, 'places_subplace', zoom),
+        );
+      });
+
+  it('night: a spot is never larger than a suburb at the same zooms', () => {
+    const layers = buildLayers(houseRecord('night'));
+    for (const [zoom] of RAMP)
+      expect(sizeAt(layers, SPOT_LAYER, zoom)).toBeLessThanOrEqual(
+        sizeAt(layers, 'places_subplace', zoom),
+      );
+  });
+
+  // Glyph counts the hosted font API served on 25 December 2026, counted by
+  // hand from its .pbf files (ranges 2304-2559, 2816-3327, 1536-1791,
+  // 3584-3839, 4256-4351): Noto Sans Regular holds 224 Devanagari, 163 Tamil,
+  // 187 Telugu and Kannada, 255 Arabic, 170 Thai and 248 Georgian glyphs; Noto
+  // Sans Italic holds none of them. A name in those scripts drawn in a font
+  // without them vanishes, so the town, suburb and spot layers use only fonts
+  // measured to carry them.
+  const FONTS_WITH_THE_SCRIPTS = ['Noto Sans Regular', 'Noto Sans Medium'];
+  const fontsOf = (layers: readonly LayerSpecification[], id: string) => {
+    const layer = layers.find((one) => one.id === id);
+    if (layer === undefined) throw new Error(`no ${id} layer`);
+    const font = (layer.layout as Record<string, unknown>)['text-font'];
+    return [...JSON.stringify(font).matchAll(/Noto Sans [A-Za-z ]+/g)].map(
+      (found) => found[0],
+    );
+  };
+  for (const base of BASES)
+    for (const labels of ['tile', 'english'] as const)
+      it(`${base}, ${labels} labels: the town, suburb and spot layers use only fonts that carry Indic, Arabic, Thai and Georgian`, () => {
+        const layers = buildLayers(record(base, { labels }));
+        for (const id of ['places_locality', 'places_subplace', SPOT_LAYER]) {
+          const fonts = fontsOf(layers, id);
+          expect(fonts.length).toBeGreaterThan(0);
+          for (const font of fonts)
+            expect({
+              id,
+              font,
+              ok: FONTS_WITH_THE_SCRIPTS.includes(font),
+            }).toEqual({
+              id,
+              font,
+              ok: true,
+            });
+        }
+      });
 
   it('puts nothing but the spot layer between the ground and the suburbs', () => {
     const light = buildLayers(houseRecord('light'));

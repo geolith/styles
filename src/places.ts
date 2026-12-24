@@ -43,15 +43,16 @@ export function closerSuburbs(
 }
 
 /**
- * A spot's name size: 9.5 at zoom 12 against a town's 12 and a suburb's 9.65,
- * 12 at zoom 14 against a suburb's 14, 16 at zoom 18 against a suburb's 24. In italic and sentence
- * case it reads as the quietest name, and it is still large enough to read.
+ * A spot's name size: 8 at zoom 11 (a suburb's 8), 9.5 at zoom 12 against a
+ * town's 12 and a suburb's 9.65, 12 at zoom 14 against a suburb's 14, 16 at
+ * zoom 18 against a suburb's 24. In sentence case, never over the suburb name
+ * from zoom 11 up, and still large enough to read.
  */
 const SPOT_SIZE = [
   'interpolate',
   ['linear'],
   ['zoom'],
-  10,
+  11,
   8,
   12,
   9.5,
@@ -88,7 +89,7 @@ export const SPOT_LAYER = 'places_locality_spot';
  * place before the suburbs around them (Rosehill, Harris Park, Granville).
  *
  * The spots move to a layer of their own, a copy of `places_locality` in the
- * ink of a suburb, in italic and smaller, listed just below `places_subplace` (so after it in
+ * ink of a suburb and smaller, listed just below `places_subplace` (so after it in
  * the placing order, which runs from the last layer of the list to the first).
  * `places_locality` keeps the towns, the villages, the
  * hamlets and a locality with no detail, in its own place. A spot is still
@@ -124,13 +125,11 @@ export function spotsBelowSuburbs(
           ] as unknown as FilterSpecification,
           // Quieter than a town and than a suburb: the suburb's own ink and
           // halo (a token of every base, the night look and the dark lift
-          // included), set in italic, in sentence case, smaller than the
-          // suburb name at every zoom.
-          layout: {
-            ...source.layout,
-            'text-font': ['Noto Sans Italic'],
-            'text-size': SPOT_SIZE,
-          },
+          // included), in sentence case, never larger than the suburb name.
+          // The font stays the town's Regular: the italic set the API serves
+          // holds no glyph of Devanagari, Tamil, Telugu, Kannada, Arabic, Thai
+          // or Georgian, so a spot named in one of them would vanish.
+          layout: { ...source.layout, 'text-size': SPOT_SIZE },
           paint: { ...source.paint, ...spotInk(layer) },
         });
       out.push(layer);
