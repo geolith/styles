@@ -138,11 +138,20 @@ describe('the house number is the label text', () => {
 });
 
 describe('the label stays under the names and above the buildings', () => {
+  // Every name a house number must never push away: the places, the road
+  // names and shields, the water names. MapLibre places the last layer of the
+  // list first, so a label listed above the address label keeps its spot.
   const PLACES = [
     'places_subplace',
     'places_region',
     'places_locality',
     'places_country',
+    'roads_labels_minor',
+    'roads_labels_major',
+    'roads_shields',
+    'water_label_ocean',
+    'water_label_lakes',
+    'water_waterway_label',
   ];
   // The plain Protomaps flavours (white, grayscale, black) carry no point of
   // interest layer; the three house grounds carry it above the address label.
@@ -169,19 +178,32 @@ describe('the label stays under the names and above the buildings', () => {
 });
 
 describe('the label keeps the house tokens, not new colours', () => {
-  /** The house-number ink and halo, written out by hand per base. */
-  const TOKENS: readonly [BaseName, string, string][] = [
-    ['light', '#5c5c5c', '#ffffff'],
-    ['dark', '#c9cdd6', '#1f1f1f'],
-    ['white', '#5c5c5c', '#ffffff'],
-    ['grayscale', '#474747', '#e0e0e0'],
-    ['black', '#999999', '#141414'],
-    ['night', '#c3cbe3', '#1a2030'],
+  /**
+   * The house-number ink and halo, written out by hand per base. A dark ground
+   * lifts every name's ink toward white until it reads (`readableLabels`), so
+   * for `dark` and `black` the hand-written ink is the floor: the drawn ink is
+   * this one or a lighter one, never a darker one.
+   */
+  const TOKENS: readonly [BaseName, string, string, boolean][] = [
+    ['light', '#5c5c5c', '#ffffff', false],
+    ['dark', '#c9cdd6', '#1f1f1f', true],
+    ['white', '#5c5c5c', '#ffffff', false],
+    ['grayscale', '#474747', '#e0e0e0', false],
+    ['black', '#999999', '#141414', true],
+    ['night', '#c3cbe3', '#1a2030', false],
   ];
-  for (const [base, ink, halo] of TOKENS)
+  const lightness = (hex: string): number =>
+    [1, 3, 5].reduce(
+      (sum, i) => sum + Number.parseInt(hex.slice(i, i + 2), 16),
+      0,
+    );
+  for (const [base, ink, halo, lifted] of TOKENS)
     it(`${base}: ink and halo are the house’s address tokens`, () => {
       const layer = addressLabelOf(recordOf(base));
-      expect(layer.paint?.['text-color']).toBe(ink);
+      const drawn = String(layer.paint?.['text-color']);
+      if (lifted)
+        expect(lightness(drawn)).toBeGreaterThanOrEqual(lightness(ink));
+      else expect(drawn).toBe(ink);
       expect(layer.paint?.['text-halo-color']).toBe(halo);
     });
 
