@@ -320,6 +320,14 @@ function nightLayer(layer: LayerSpecification): LayerSpecification {
         },
         { 'text-halo-width': 1.6 },
       );
+    case 'places_locality_spot':
+      // The night look draws a town and a suburb in one ink; a spot takes the
+      // paler ink of the local-script line, so it stays the quietest name.
+      return patch(
+        withLocalField(layer),
+        {},
+        { 'text-color': LOCAL_INK, 'text-halo-width': 1.4 },
+      );
     case 'places_locality':
     case 'places_region':
       return patch(
