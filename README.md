@@ -162,7 +162,7 @@ from it. A host that proxies tiles itself can name the template instead
 - A **secret** key (`gc_sk_…`) never goes in a URL, whatever `keyInUrl` says. Do not
   use a secret key in a web page.
 
-Fonts and sprites come from `https://api.geolith.app/v1/fonts` and `/v1/sprites`. They need
+Fonts and sprites come from `https://api.geolith.app/v1/fonts/2` (the `2` is the font release) and `/v1/sprites`. They need
 no key, they answer any origin, and they are not counted. To serve them yourself, pass
 `assets: 'https://your.site'`, the origin that holds `/basemap/fonts` and `/basemap/sprites`.
 

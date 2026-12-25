@@ -188,14 +188,20 @@ export function glyphUrl(assets: string): string {
 }
 
 /**
- * The glyph URL the hosted API serves: `GET /v1/fonts/{fontstack}/{range}.pbf`.
+ * The glyph URL the hosted API serves:
+ * `GET /v1/fonts/2/{fontstack}/{range}.pbf`.
+ *
+ * The `2` is the release of the font set. A repaired set is a new number, so a
+ * client that holds the files of an earlier release under their address cannot
+ * keep them under this one. The first address (`/v1/fonts/{fontstack}/…`)
+ * answers with the same files and stays for styles that were saved with it.
  *
  * The default of every style. It answers with `Access-Control-Allow-Origin: *`,
  * which a page on another origin needs: the `/basemap` files a site serves to
  * itself send no such header, so a customer's map drew no label at all.
  */
 export function hostedGlyphUrl(): string {
-  return `${API_ORIGIN}/v1/fonts/{fontstack}/{range}.pbf`;
+  return `${API_ORIGIN}/v1/fonts/2/{fontstack}/{range}.pbf`;
 }
 
 /** The font URL alone, for a caller that names glyphs without a sprite. */

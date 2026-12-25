@@ -98,7 +98,7 @@ describe('the ready documents', () => {
     // another origin drew no label from it. The API routes do.
     for (const document of [light, dark])
       expect(document.glyphs).toBe(
-        'https://api.geolith.app/v1/fonts/{fontstack}/{range}.pbf',
+        'https://api.geolith.app/v1/fonts/2/{fontstack}/{range}.pbf',
       );
     expect(light.sprite).toBe('https://api.geolith.app/v1/sprites/light');
     expect(dark.sprite).toBe('https://api.geolith.app/v1/sprites/dark');
