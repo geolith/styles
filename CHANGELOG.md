@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.1](https://github.com/geolith/styles/compare/v0.4.0...v0.4.1) (2026-12-26)
+
+
+### Features
+
+* draw address labels from the addresses source-layer at zoom 17 ([915b0fd](https://github.com/geolith/styles/commit/915b0fd6c09f476672102d5211c3a5e3ade6e41b))
+* **style:** name the font release address, /v1/fonts/2/, in every hosted style ([559473a](https://github.com/geolith/styles/commit/559473a61f278d0ad22a7f0427284f4286da03e2))
+
+
+### Bug Fixes
+
+* bump lint-staged from 17.7.0 to 17.7.1 in the npm group ([1eb6c50](https://github.com/geolith/styles/commit/1eb6c50f0c58972b179111aec0a7f2f16c1252f6))
+* draw the address label in a house ink that reads on land and roof ([8e7614e](https://github.com/geolith/styles/commit/8e7614ee1d889b84f28aeed67d46fe791fd0cf02))
+* **overview:** draw the white motorway darker than the white main road ([ea16069](https://github.com/geolith/styles/commit/ea16069861a56fe2760622dfba63b96bd010c45a))
+* **overview:** keep the white road colour to the overview, ramp it out by zoom 12 ([8efb3b2](https://github.com/geolith/styles/commit/8efb3b20f7749d9c9a62a79cb4d26493a1fd8dba))
+* **overview:** name towns, main roads and straits in order at zoom 9 ([ae42782](https://github.com/geolith/styles/commit/ae42782df37ff60d047397c69b3532aa3670bb9d))
+* **places:** draw a spot of land quieter than a town and a suburb ([444d629](https://github.com/geolith/styles/commit/444d629b0a638d983cefee547e2ce2e4226e7a64))
+* **places:** keep the spot in Regular and under the suburb size from zoom 11 ([9888233](https://github.com/geolith/styles/commit/9888233dba4435444e1810dfe2e159e5a9aebb98))
+* **places:** place suburbs before spots of land and keep 8 px round a suburb ([f303433](https://github.com/geolith/styles/commit/f303433da9a28ec4c05cd1c9240cade938b47970))
+
+
+### Miscellaneous
+
+* **deps:** every dependency on its newest release ([93fa4dd](https://github.com/geolith/styles/commit/93fa4dd0ca939ece15acbd21515baa5a6acec848))
+* **release:** 0.4.0 ([6ba35cb](https://github.com/geolith/styles/commit/6ba35cbc9d8fdbee718251acda8251374625b677))
+
 ## [0.3.0](https://github.com/geolith/styles/compare/v0.2.1...v0.3.0) (2026-12-18)
 
 
