@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/geolith/styles/compare/v0.4.1...v0.4.2) (2026-12-26)
+
+
+### Miscellaneous
+
+* **deps:** pnpm 12.31.0 ([316dcc7](https://github.com/geolith/styles/commit/316dcc7fb0c910a70135c80d9678b44a6454335b))
+
 ## [0.4.1](https://github.com/geolith/styles/compare/v0.4.0...v0.4.1) (2026-12-26)
 
 
