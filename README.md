@@ -106,6 +106,18 @@ const { ok, problems } = validate({
 `styleRecordSchema` and `@geolith/styles/style-record.schema.json` are the record's JSON
 Schema, for a form or a store.
 
+### House numbers (`addresses` option)
+
+By default `address_label` draws house numbers from the tiles' `buildings`
+source-layer from zoom 18 (`kind = address`, `addr_housenumber`), as 0.4.0 did.
+That is a source-layer of the live planet tiles. Pass `addresses: true` to
+`buildStyle` (or `buildLayers`) to read the separate `addresses` source-layer
+from zoom 17 instead: the tiles must carry it (geolith planet tiles built
+with geolith PR #28: Overture `addresses/address` and OSM `addr:housenumber`
+points at zoom 15); a tile without that layer draws no house numbers at all
+in this mode. Either mode draws one address label, never both, and keeps the
+theme's house-number ink.
+
 ## Languages
 
 `LANGUAGES` lists the 50 codes with their English names and their scripts.

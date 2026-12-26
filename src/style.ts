@@ -56,6 +56,14 @@ export interface BuildOptions {
   /** How the Devanagari font stack is resolved. */
   readonly fonts?: FontOptions;
   /**
+   * House numbers: `true` reads the separate `addresses` source-layer from
+   * zoom 17 (geolith PR #28: Overture `addresses/address` and OSM
+   * `addr:housenumber` points at zoom 15 only). Tiles without that layer draw
+   * no house numbers at all in this mode. Default `false` reads `buildings`
+   * from zoom 18 (`kind = address`), as 0.4.0 and Protomaps did.
+   */
+  readonly addresses?: boolean;
+  /**
    * The five oceans' names: `english` renames them inside the tile's own ocean
    * layer (the tiles carry them in Slovak). The house style renames them; the
    * `.glx` viewer asks for the tile's own names.
@@ -118,8 +126,9 @@ export function themeFor(record: StyleRecord): Theme {
  *
  * Every rule is a separate step over the same layer list, in this order: the
  * Protomaps ground of the record's flavour, the tile fallbacks, India's
- * boundary filter, the theme's country line, the address label on the
- * `addresses` source-layer in the theme's house-number ink, the night look's
+ * boundary filter, the theme's country line, the address label (on `buildings`
+ * from zoom 18 by default, on the opt-in `addresses` source-layer from zoom
+ * 17) in the theme's house-number ink, the night look's
  * own paint (the `night` base only), the ocean names, the water zoom, the
  * densities, the road weight, then the English label replacement. A rule the
  * record leaves at its default leaves the list exactly as it was, so a
@@ -149,7 +158,7 @@ export function buildLayers(
     out = singleNames(out, lang);
   out = soiBoundaries(out);
   out = countryLine(out, theme);
-  out = addressLabels(out, theme);
+  out = addressLabels(out, theme, options.addresses === true);
   if (record.base === 'night') out = nightLayers(out);
   if (record.buildings === '3d') out = buildings3d(out);
   if ((options.oceans ?? 'english') === 'english') out = englishOceans(out);
@@ -251,6 +260,7 @@ export function buildStyle(
     },
     light: HOUSE_LIGHT[base === 'dark' || base === 'black' ? 'dark' : 'light'],
     layers: buildLayers(record, {
+      addresses: options.addresses,
       assets: options.assets,
       attribution: options.attribution,
       fonts: options.fonts,

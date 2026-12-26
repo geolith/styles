@@ -32,10 +32,10 @@ import type { BuildOptions, StyleRecord } from '../src/index';
 //
 // Two differences are the package's on purpose and are written out below rather
 // than excused: the `pgf:` reads, rewritten to the plain names the tiles carry,
-// and the address label, moved onto the `addresses` source-layer at zoom 17
-// because the tiles moved their address points out of `buildings`, and drawn in
-// the theme's own house-number ink (the flavour's ink was under 4.5:1 on the
-// house ground).
+// and the address label, drawn in the theme's own house-number ink (the
+// flavour's ink was under 4.5:1 on the house ground). The label still reads
+// `buildings` from zoom 18 as the sites shipped; the separate `addresses`
+// source-layer is opt-in and never touches a default style.
 const SITES: readonly {
   readonly name: string;
   readonly record: (base: 'light' | 'dark') => StyleRecord;
@@ -113,23 +113,21 @@ const plainNames = (
   ) as LayerSpecification[];
 
 /**
- * The shipped address label, pointed at the layer the tiles now carry and drawn
- * in the house-number ink.
+ * The shipped address label drawn in the theme's house-number ink.
  *
- * geolith's tiles moved every address point out of `buildings` into the
- * `addresses` source-layer at z15 (geolith PR #28), so the package points
- * Protomaps' own `address_label` layer at that layer and starts it at 17
- * (the tiles overzoom from z15). The house-number ink is the theme's, written
- * here by hand per base (`tests/addresses.test.ts` measures it); the flavour's
- * ink was 2.8:1 on the light roof and 1.1:1 on the dark one. Font stack, size,
- * halo, filter and the house-number read are the golden's, unchanged: the
- * golden is the independent expected value for every other field of the layer.
+ * The house-number ink is the theme's, written here by hand per base
+ * (`tests/addresses.test.ts` measures it); the flavour's ink was 2.8:1 on the
+ * light roof and 1.1:1 on the dark one. Source-layer `buildings`, zoom 18,
+ * font stack, size, halo, filter and the house-number read are the golden's,
+ * unchanged: the golden is the independent expected value for every other
+ * field of the layer (the separate `addresses` layer is an opt-in option of
+ * the style builder, off by default, so a default style never reads it).
  */
 const ADDRESS_INK: Readonly<Record<'light' | 'dark', string>> = {
   light: '#5c5c5c',
   dark: '#c9cdd6',
 };
-const addressesMoved = (
+const addressInked = (
   layers: readonly LayerSpecification[],
   base: 'light' | 'dark',
 ): LayerSpecification[] =>
@@ -137,8 +135,6 @@ const addressesMoved = (
     if (layer.id !== 'address_label' || layer.type !== 'symbol') return layer;
     return {
       ...layer,
-      'source-layer': 'addresses',
-      minzoom: 17,
       paint: { ...layer.paint, 'text-color': ADDRESS_INK[base] },
     };
   });
@@ -225,7 +221,7 @@ describe('a built style is the style the sites shipped', () => {
         const built = buildLayers(site.record(base), site.options(base));
         const withoutBorder = (layers: LayerSpecification[]) =>
           layers.filter((layer) => layer.id !== 'boundaries_country');
-        const shipped = addressesMoved(plainNames(expected.layers), base);
+        const shipped = addressInked(plainNames(expected.layers), base);
         // A dark ground's name inks are lifted to read at 4.5:1
         // (`readableLabels`, 22 December 2026): the golden holds the ink the
         // sites shipped, so it takes the same lift before the comparison, and

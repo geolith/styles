@@ -14,13 +14,19 @@ import {
   light,
   night,
 } from '../src/index';
-import type { BaseName, StyleRecord } from '../src/index';
+import type { BaseName, BuildOptions, StyleRecord } from '../src/index';
 
-// The address label reads the `addresses` source-layer geolith's tiles carry
-// (geolith PR #28: Overture `addresses/address` and OSM `addr:housenumber`,
-// points at z15 only). Protomaps' own label read `buildings`; on these tiles
-// that layer holds no address point, so the label would draw nothing. The
-// expected values below are written by hand from the tile contract and the
+// The address label reads `buildings` by default from zoom 18, exactly as the
+// package's 0.4.0 and the Protomaps style did (`kind = address`,
+// `addr_housenumber`, points). `buildings` is one of the source-layers of the
+// live planet tiles, so a default style reads only layers those tiles carry.
+//
+// The separate `addresses` source-layer (geolith PR #28: Overture
+// `addresses/address` and OSM `addr:housenumber`, points at zoom 15 only) is
+// reached only by `addresses: true` of the style builder, off by default. A
+// tile contract without that layer draws nothing in that mode.
+//
+// The expected values below are written by hand from the tile contract and the
 // Protomaps label the package has always drawn, never read back from the code.
 
 const PROBE = {
@@ -38,7 +44,12 @@ const recordOf = (base: BaseName): StyleRecord => ({
   base,
 });
 
-const style = (base: BaseName) => buildStyle(recordOf(base), { source: PROBE });
+type Options = Omit<BuildOptions, 'source'>;
+
+const style = (base: BaseName, options: Options = {}) =>
+  buildStyle(recordOf(base), { source: PROBE, ...options });
+
+const ADDRESSES: Options = { addresses: true };
 
 /** A layer read through a minimal local type: keeps the type-aware linter's arena small. */
 interface Seen {
@@ -52,11 +63,13 @@ interface Seen {
   readonly paint?: Record<string, unknown>;
 }
 
-const layersOf = (value: StyleRecord): Seen[] =>
-  buildLayers(value) as unknown as Seen[];
+const layersOf = (value: StyleRecord, options: Options = {}): Seen[] =>
+  buildLayers(value, options) as unknown as Seen[];
 
-const addressLabelOf = (value: StyleRecord): Seen => {
-  const layer = layersOf(value).find((item) => item.id === 'address_label');
+const addressLabelOf = (value: StyleRecord, options: Options = {}): Seen => {
+  const layer = layersOf(value, options).find(
+    (item) => item.id === 'address_label',
+  );
   if (layer === undefined) throw new Error('no address_label layer');
   return layer;
 };
@@ -65,8 +78,9 @@ const addressLabelOf = (value: StyleRecord): Seen => {
 function drawn(
   value: StyleRecord,
   properties: Record<string, string>,
+  options: Options = {},
 ): unknown {
-  const layer = addressLabelOf(value);
+  const layer = addressLabelOf(value, options);
   const parsed = createExpression(
     layer.layout?.['text-field'] as never,
     latest.layout_symbol['text-field'] as never,
@@ -80,14 +94,14 @@ function drawn(
   } as never);
 }
 
-describe('every style draws an address label from the addresses layer', () => {
+describe('by default every style draws house numbers from buildings at zoom 18', () => {
   for (const base of BASES)
     it(base, () => {
       const layer = addressLabelOf(recordOf(base));
       expect(layer.type).toBe('symbol');
       expect(layer.source).toBe('geolith');
-      expect(layer['source-layer']).toBe('addresses');
-      expect(layer.minzoom).toBe(17);
+      expect(layer['source-layer']).toBe('buildings');
+      expect(layer.minzoom).toBe(18);
     });
 
   it('the three house documents carry it too', () => {
@@ -95,35 +109,98 @@ describe('every style draws an address label from the addresses layer', () => {
       const layer = document.layers.find(
         (item) => item.id === 'address_label',
       ) as Seen | undefined;
-      expect(layer?.['source-layer']).toBe('addresses');
-      expect(layer?.minzoom).toBe(17);
+      expect(layer?.['source-layer']).toBe('buildings');
+      expect(layer?.minzoom).toBe(18);
     }
   });
 
-  it('keeps the address points only', () => {
-    const layer = addressLabelOf(recordOf('light'));
-    const filter = featureFilter(layer.filter as never, 'layers.filter');
-    const tile = { zoom: 18 } as never;
-    const canonical = { z: 18, x: 0, y: 0 } as never;
-    const address = {
-      type: 1,
-      properties: { kind: 'address', addr_housenumber: '221B' },
-      geometry: [[0, 0]],
-    } as never;
-    const building = {
-      type: 1,
-      properties: { kind: 'building' },
-      geometry: [[0, 0]],
-    } as never;
-    expect(filter.filter(tile, address, canonical)).toBe(true);
-    expect(filter.filter(tile, building, canonical)).toBe(false);
+  it('keeps the address points only, in both modes', () => {
+    for (const options of [{}, ADDRESSES]) {
+      const layer = addressLabelOf(recordOf('light'), options);
+      const filter = featureFilter(layer.filter as never, 'layers.filter');
+      const tile = { zoom: 18 } as never;
+      const canonical = { z: 18, x: 0, y: 0 } as never;
+      const address = {
+        type: 1,
+        properties: { kind: 'address', addr_housenumber: '221B' },
+        geometry: [[0, 0]],
+      } as never;
+      const building = {
+        type: 1,
+        properties: { kind: 'building', addr_housenumber: '221B' },
+        geometry: [[0, 0]],
+      } as never;
+      expect(filter.filter(tile, address, canonical)).toBe(true);
+      expect(filter.filter(tile, building, canonical)).toBe(false);
+    }
   });
 
   it('reads the house number when asked for English labels too', () => {
     const layer = addressLabelOf(record({ labels: 'english' }));
+    expect(layer['source-layer']).toBe('buildings');
+    expect(layer.minzoom).toBe(18);
+    expect(layer.layout?.['text-field']).toEqual(['get', 'addr_housenumber']);
+  });
+});
+
+describe('the addresses source-layer only by the builder option, off by default', () => {
+  for (const base of BASES)
+    it(`${base}: addresses: true reads the addresses layer from zoom 17`, () => {
+      const layer = addressLabelOf(recordOf(base), ADDRESSES);
+      expect(layer.type).toBe('symbol');
+      expect(layer.source).toBe('geolith');
+      expect(layer['source-layer']).toBe('addresses');
+      expect(layer.minzoom).toBe(17);
+    });
+
+  it('the option reaches buildStyle: a built style carries the addresses layer', () => {
+    for (const base of BASES) {
+      const document = style(base, ADDRESSES);
+      const layer = document.layers.find(
+        (item) => item.id === 'address_label',
+      ) as Seen | undefined;
+      expect(layer?.['source-layer']).toBe('addresses');
+      expect(layer?.minzoom).toBe(17);
+      const byDefault = buildStyle(recordOf(base), { source: PROBE });
+      const off = byDefault.layers.find(
+        (item) => item.id === 'address_label',
+      ) as Seen | undefined;
+      expect(off?.['source-layer']).toBe('buildings');
+      expect(off?.minzoom).toBe(18);
+    }
+  });
+
+  it('reads the house number with English labels in the option mode too', () => {
+    const layer = addressLabelOf(record({ labels: 'english' }), ADDRESSES);
     expect(layer['source-layer']).toBe('addresses');
     expect(layer.minzoom).toBe(17);
     expect(layer.layout?.['text-field']).toEqual(['get', 'addr_housenumber']);
+  });
+
+  it('never doubles the numbers in either mode', () => {
+    for (const [name, options] of [
+      ['default', {}],
+      ['addresses', ADDRESSES],
+    ] as const) {
+      const layers = layersOf(recordOf('light'), options);
+      expect({
+        name,
+        labels: layers.filter((l) => l.id === 'address_label').length,
+      }).toEqual({ name, labels: 1 });
+      expect({
+        name,
+        reading: layers
+          .filter((l) =>
+            JSON.stringify(l.layout ?? {}).includes('addr_housenumber'),
+          )
+          .map((l) => l.id),
+      }).toEqual({ name, reading: ['address_label'] });
+      expect({
+        name,
+        onAddresses: layers.filter((l) => l['source-layer'] === 'addresses')
+          .length,
+      }).toEqual({ name, onAddresses: options.addresses === true ? 1 : 0 });
+    }
   });
 });
 
@@ -275,19 +352,30 @@ describe('collision stays MapLibre’s default', () => {
   });
 
   it('follows the record’s label density like every other name', () => {
-    const at = (labels: 'low' | 'normal' | 'high') =>
-      addressLabelOf(record({ density: { labels } })).minzoom;
-    expect(at('low')).toBe(18);
-    expect(at('normal')).toBe(17);
-    expect(at('high')).toBe(16);
+    const at = (labels: 'low' | 'normal' | 'high', options: Options = {}) =>
+      addressLabelOf(record({ density: { labels } }), options).minzoom;
+    // buildings starts at 18, the addresses layer at 17: low lifts by 1, high
+    // drops by 1, normal shifts nothing.
+    expect([at('low'), at('normal'), at('high')]).toEqual([19, 18, 17]);
+    expect([
+      at('low', ADDRESSES),
+      at('normal', ADDRESSES),
+      at('high', ADDRESSES),
+    ]).toEqual([18, 17, 16]);
   });
 });
 
 describe('every base is a valid MapLibre style with the address label', () => {
   for (const base of BASES)
-    it(base, () => {
-      expect(
-        validateStyleMin(style(base) as never).map((error) => error.message),
-      ).toEqual([]);
-    });
+    for (const [mode, options] of [
+      ['default', {}],
+      ['addresses', ADDRESSES],
+    ] as const)
+      it(`${base}, ${mode}`, () => {
+        expect(
+          validateStyleMin(style(base, options) as never).map(
+            (error) => error.message,
+          ),
+        ).toEqual([]);
+      });
 });

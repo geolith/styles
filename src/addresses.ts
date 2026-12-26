@@ -3,47 +3,61 @@ import type { LayerSpecification } from 'maplibre-gl';
 import type { Theme } from './theme';
 
 /**
- * The source-layer geolith's tiles keep address points in.
- *
- * Protomaps carries an address inside the `buildings` layer (`kind=address`);
- * geolith's tiles moved every address point out of `buildings` into a layer of
- * their own (geolith PR #28), read from Overture `addresses/address` and from
- * OSM `addr:housenumber`, at zoom 15 only. A style that kept reading
- * `buildings` draws no house number at all on these tiles.
+ * The separate source-layer geolith's newer tiles keep address points in
+ * (geolith PR #28): Overture `addresses/address` and OSM `addr:housenumber`,
+ * points at zoom 15 only, read from zoom 17 by the `addresses: true` option.
  */
 export const ADDRESS_LAYER = 'addresses';
 
 /**
- * The zoom where house numbers begin.
+ * The zoom where the `addresses` layer's house numbers begin.
  *
- * The tiles carry the address points at z15 only and MapLibre overzooms them;
- * the numbers appear from 17, the street-level zoom, so a city view stays
- * clean. Protomaps' own layer started at 18.
+ * Those tiles carry the address points at z15 only and MapLibre overzooms
+ * them; the numbers appear from 17, the street-level zoom, so a city view
+ * stays clean. Protomaps' own layer started at 18.
  */
 export const ADDRESS_LABEL_MINZOOM = 17;
 
 /**
- * The house address label: Protomaps' `address_label` layer pointed at the
- * `addresses` source-layer, started at zoom 17 and drawn in the theme's
- * house-number ink (`theme.addressInk`).
+ * The source-layer the default style reads house numbers from: the Protomaps
+ * `buildings` layer (`kind = address`, `addr_housenumber`), one of the live
+ * planet tiles' source-layers.
+ */
+const BUILDINGS_LAYER = 'buildings';
+
+/** The zoom where the `buildings` house numbers begin (0.4.0's and Protomaps' own). */
+const BUILDINGS_MINZOOM = 18;
+
+/**
+ * The house address label: Protomaps' `address_label` layer drawn in the
+ * theme's house-number ink (`theme.addressInk`).
  *
- * One definition for every base. The layer keeps its place in the stack
- * (above the buildings, below the water, road, point-of-interest and place
- * labels, so a house number never displaces a name), its font stack, size and
- * halo (`address_label_halo` of the base's flavour) and its house-number read.
- * Collision is MapLibre's default, so a crowded block thins out to fewer
- * numbers rather than piling up.
+ * One definition for every base. By default it reads `buildings` from zoom 18,
+ * exactly as the Protomaps style and this package's 0.4.0 did. With
+ * `addresses: true` it reads the separate `addresses` source-layer from zoom
+ * 17; that mode needs tiles that carry the layer (geolith planet tiles built
+ * after PR #28) — a tile without it draws no house number at all. Never both:
+ * the one layer changes which source-layer it reads, so numbers are not
+ * doubled in either mode.
+ *
+ * The layer keeps its place in the stack (above the buildings, below the
+ * water, road, point-of-interest and place labels, so a house number never
+ * displaces a name), its font stack, size and halo (`address_label_halo` of
+ * the base's flavour) and its house-number read. Collision is MapLibre's
+ * default, so a crowded block thins out to fewer numbers rather than piling
+ * up.
  */
 export function addressLabels(
   layers: readonly LayerSpecification[],
   theme: Theme,
+  addresses = false,
 ): LayerSpecification[] {
   return layers.map((layer) =>
     layer.type === 'symbol' && layer.id === 'address_label'
       ? {
           ...layer,
-          'source-layer': ADDRESS_LAYER,
-          minzoom: ADDRESS_LABEL_MINZOOM,
+          'source-layer': addresses ? ADDRESS_LAYER : BUILDINGS_LAYER,
+          minzoom: addresses ? ADDRESS_LABEL_MINZOOM : BUILDINGS_MINZOOM,
           paint: { ...layer.paint, 'text-color': theme.addressInk },
         }
       : layer,
