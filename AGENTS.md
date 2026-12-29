@@ -143,7 +143,7 @@ open (`chore(main): release X.Y.Z`). To release:
 | The address label and its layer        | `src/addresses.ts`      |
 | What the tiles may lack                | `src/tile-fallbacks.ts` |
 
-<!-- house:js:start v=a38b5858de6f37acf28fd07fcc87aab8a08dcf3bcf2ea68c388c632c9b83d953 -->
+<!-- house:js:start v=53511b2ee0d73c57f823f940402015acc70ecbc3be8fb142b044872ee410fa74 -->
 
 # House rules — JavaScript / TypeScript / Nuxt repos
 
@@ -323,8 +323,9 @@ review is the only enforcement today; the sync report lists those rules.
 42. **Gates run on a clean export of the commit**, never the working tree, and are judged
     by exit code, never by grepping output. Guard: the repo's clean-gate script.
 43. **Deploy only through `scripts/deploy.sh`** — never `wrangler deploy` directly, never
-    chain a gate and a deploy with `;`, roll back on a failed live check, never leave
-    `main` ahead of live. Guard: `deploy.sh`.
+    chain a gate and a deploy with `;`, never leave `main` ahead of live. Releases only move
+    forward: a failed live check stops the release and names the live version; fix the error
+    and deploy a newer version; never restore an older one. Guard: `deploy.sh`.
 44. **A deploy runs no browser check; the owner checks the page.** A deploy runs the code
     gates, the build and the upload, proves the deployed URL answers, and prints
     `Deployed <version>. Please check the page.` (owner decision, 10 Dec 2026). The
