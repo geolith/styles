@@ -4,13 +4,8 @@ overrides:
   # Keep `vite` (peer/type-only in this workspace) on the same instance as Vite+
   # so there is never a split Vite copy.
   vite@*: 'catalog:'
-
-peerDependencyRules:
-  allowedVersions:
-    # vite-plus-core satisfies vitest's `vite` peer (it IS the Vite 8 fork).
-    vite: '*'
-  allowAny:
-    - vite
+  # vite-plus-core satisfies vitest's `vite` peer (it IS the Vite 8 fork).
+  'vite:peer': '*'
 
 catalog:
   vite: 'npm:@voidzero-dev/vite-plus-core@^8.4.5000'
@@ -42,3 +37,6 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-arm64@7.1.2'
   - '@typescript/typescript-win32-x64@7.1.2'
   - typescript@7.1.2
+  - '@playwright/test@1.67.0-alpha-2026-12-31'
+  - playwright-core@1.67.0-alpha-2026-12-31
+  - playwright@1.67.0-alpha-2026-12-31
