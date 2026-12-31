@@ -102,7 +102,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "maplibre-gl": ">=6.15.0"
+    "maplibre-gl": "^6.23.1"
   },
   "peerDependenciesMeta": {
     "maplibre-gl": {
