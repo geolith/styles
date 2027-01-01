@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.4](https://github.com/geolith/styles/compare/v0.4.3...v0.4.4) (2027-01-01)
+
+
+### Miscellaneous
+
+* **deps:** bump the github-actions group to its newest releases ([bcbd041](https://github.com/geolith/styles/commit/bcbd04115be96c69002caba90b5aabbcf6336c10))
+
 ## [0.4.3](https://github.com/geolith/styles/compare/v0.4.2...v0.4.3) (2026-12-31)
 
 
