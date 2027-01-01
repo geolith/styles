@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.3](https://github.com/geolith/styles/compare/v0.4.2...v0.4.3) (2026-12-31)
+
+
+### Documentation
+
+* sync the house rules: every table goes through the datatable shell ([555b71a](https://github.com/geolith/styles/commit/555b71a50921341a0a6534d6a0fb40bf27f451da))
+* sync the house rules: releases only move forward ([6610e92](https://github.com/geolith/styles/commit/6610e92b55ca174bc48d4c10cb3fb35f5bf69b1f))
+
+
+### Miscellaneous
+
+* **deps:** bump every dependency to its newest published version ([38bfcfe](https://github.com/geolith/styles/commit/38bfcfee715152b26060fe48d4acb77933cc250f))
+* **deps:** move the maplibre-gl peer range to the newest release ([04ef30a](https://github.com/geolith/styles/commit/04ef30a2d2ad610e0f24df95421d438632ac4b5a))
+
 ## [0.4.2](https://github.com/geolith/styles/compare/v0.4.1...v0.4.2) (2026-12-27)
 
 
